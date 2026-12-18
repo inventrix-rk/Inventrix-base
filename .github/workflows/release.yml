@@ -1,0 +1,238 @@
+
+name: Release Inventrix
+
+# Runs when you push a tag such as v1.0.0
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  # --------------------------------------------------
+  # ANDROID RELEASE
+  # --------------------------------------------------
+  build-release:
+    name: Build Android Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter 3.50.1
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Set up Gradle caching
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Read version from tag
+        id: version
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          VERSION="${TAG#v}"
+          NUMERIC_VERSION="${VERSION%%-*}"
+
+          echo "name=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "numeric=${NUMERIC_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        shell: bash
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            if [ -z "$KEYSTORE_PASSWORD" ] ||
+               [ -z "$KEY_ALIAS" ] ||
+               [ -z "$KEY_PASSWORD" ]; then
+              echo "::error::Incomplete Android signing secrets."
+              exit 1
+            fi
+
+            mkdir -p android/app
+
+            echo "$KEYSTORE_BASE64" | base64 --decode \
+              > android/app/upload-keystore.jks
+
+            {
+              echo "storePassword=$KEYSTORE_PASSWORD"
+              echo "keyPassword=$KEY_PASSWORD"
+              echo "keyAlias=$KEY_ALIAS"
+              echo "storeFile=upload-keystore.jks"
+            } > android/key.properties
+
+            echo "Release signing configured."
+          else
+            echo "No signing secrets found."
+            echo "Using project's default signing configuration."
+          fi
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build release APK
+        shell: bash
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          MAX_ATTEMPTS=4
+
+          for attempt in $(seq 1 $MAX_ATTEMPTS); do
+            echo "Build attempt $attempt of $MAX_ATTEMPTS"
+
+            if flutter build apk \
+              --release \
+              --no-pub \
+              --build-name="$VERSION_NAME" \
+              --build-number="$VERSION_CODE" \
+              2>&1 | tee build.log; then
+
+              echo "APK build successful."
+              exit 0
+            fi
+
+            if ! grep -qiE \
+              '429|Could not GET|Could not HEAD|Connection reset|Connection timed out|Read timed out|timed out' \
+              build.log; then
+              echo "::error::Build failed due to a non-network error."
+              exit 1
+            fi
+
+            if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
+              WAIT=$((60 * (2 ** (attempt - 1))))
+              echo "Retrying in ${WAIT} seconds..."
+              sleep "$WAIT"
+            fi
+          done
+
+          echo "::error::Build failed after $MAX_ATTEMPTS attempts."
+          exit 1
+
+      - name: Name the APK
+        shell: bash
+        run: |
+          mkdir -p dist
+
+          cp build/app/outputs/flutter-apk/app-release.apk \
+            "dist/Inventrix-${{ steps.version.outputs.tag }}.apk"
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Inventrix ${{ steps.version.outputs.tag }}
+          files: dist/Inventrix-${{ steps.version.outputs.tag }}.apk
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
+
+  # --------------------------------------------------
+  # WINDOWS RELEASE
+  # --------------------------------------------------
+  build-windows:
+    name: Build Windows Release
+    runs-on: windows-latest
+    needs: build-release
+    timeout-minutes: 40
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter 3.50.1
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.1'
+          channel: stable
+          cache: true
+
+      - name: Read version from tag
+        id: version
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag -replace '^v', ''
+          $numericVersion = $version.Split('-')[0]
+
+          "name=$version" >> $env:GITHUB_OUTPUT
+          "numeric=$numericVersion" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Enable Windows desktop
+        run: flutter config --enable-windows-desktop
+
+      - name: Verify Windows ATL
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+
+          $vsPath = & $vswhere -latest -products '*' -property installationPath
+
+          if (!$vsPath) {
+            throw "Visual Studio installation not found."
+          }
+
+          $atl = Get-ChildItem "$vsPath\VC\Tools\MSVC" `
+            -Filter atlstr.h -Recurse -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+
+          if (!$atl) {
+            throw "ATL header atlstr.h is missing. Install C++ ATL for v143."
+          }
+
+          Write-Host "ATL found: $($atl.FullName)"
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Build Windows Release
+        shell: pwsh
+        run: |
+          flutter build windows --release `
+            --no-pub `
+            --build-name="${{ steps.version.outputs.numeric }}" `
+            --build-number="${{ github.run_number }}"
+
+      - name: Package Windows application
+        shell: pwsh
+        run: |
+          $source = "build/windows/x64/runner/Release"
+          $exe = "$source/inventrix.exe"
+
+          if (!(Test-Path $exe)) {
+            throw "Inventrix executable not found: $exe. Check windows/CMakeLists.txt BINARY_NAME."
+          }
+
+          $zip = "Inventrix-${{ steps.version.outputs.tag }}-Windows.zip"
+
+          Compress-Archive `
+            -Path "$source/*" `
+            -DestinationPath $zip `
+            -Force
+
+          Write-Host "Created $zip"
+
+      - name: Upload Windows to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          files: Inventrix-${{ steps.version.outputs.tag }}-Windows.zip
+          fail_on_unmatched_files: true
