@@ -17,7 +17,11 @@ sealed class ScanOutcome extends Equatable {
 /// A sellable product with stock.
 final class ScanFound extends ScanOutcome {
   /// Creates the outcome.
-  const ScanFound(this.product, this.available);
+  const ScanFound(
+    this.product,
+    this.available, {
+    this.quantity = const Quantity.fromMilli(1000),
+  });
 
   /// The product.
   final Product product;
@@ -25,8 +29,12 @@ final class ScanFound extends ScanOutcome {
   /// Stock on hand right now.
   final Quantity available;
 
+  /// How much the scan asks for: 1 for a plain code, or the number after the
+  /// `@` in a code such as `Apple@0.5`.
+  final Quantity quantity;
+
   @override
-  List<Object?> get props => [product, available];
+  List<Object?> get props => [product, available, quantity];
 }
 
 /// No product has this barcode or SKU.
@@ -81,6 +89,9 @@ final class ScanOutOfStock extends ScanOutcome {
 /// Finds the product behind a scanned or typed code, using the existing
 /// product barcode and SKU fields (nothing is stored for scanning).
 ///
+/// A code may carry a quantity after an `@`, such as `Apple@0.5`: the part
+/// before the `@` is looked up and the part after it is the quantity.
+///
 /// The result only says what the code means; adding to the cart, the stock
 /// check for the quantity wanted and the price are the cart's job, and
 /// posting re-checks everything inside its own transaction.
@@ -100,7 +111,11 @@ final class LookupScannedProduct {
     String raw, {
     ScanFormat format = ScanFormat.manual,
   }) async {
-    final candidates = ScanCodeResolver.resolve(raw, format: format);
+    final withQuantity = ScanCodeResolver.splitQuantity(raw);
+    final candidates = ScanCodeResolver.resolve(
+      withQuantity?.code ?? raw,
+      format: format,
+    );
     final problem = candidates.problem;
     if (problem != null) {
       return Result.success(ScanNotAProductCode(problem));
@@ -124,6 +139,12 @@ final class LookupScannedProduct {
     if (!stock.quantityOnHand.isPositive) {
       return Result.success(ScanOutOfStock(product));
     }
-    return Result.success(ScanFound(product, stock.quantityOnHand));
+    return Result.success(
+      ScanFound(
+        product,
+        stock.quantityOnHand,
+        quantity: withQuantity?.quantity ?? Quantity.fromUnits(1),
+      ),
+    );
   }
 }

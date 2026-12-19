@@ -1,21 +1,20 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
-import 'package:inventrix/features/settings/domain/entities/numbering_settings.dart';
-import 'package:inventrix/features/settings/domain/repositories/numbering_repository.dart';
-import 'package:inventrix/shared/domain/services/document_kind.dart';
 import 'package:inventrix/features/customers/domain/usecases/ensure_walk_in_customer.dart';
 import 'package:inventrix/features/inventory/domain/usecases/adjust_stock.dart';
 import 'package:inventrix/features/pos/domain/entities/pos_settings.dart';
-import 'package:inventrix/features/products/domain/usecases/assign_product_barcode.dart';
 import 'package:inventrix/features/pos/domain/receipt/receipt_composer.dart';
 import 'package:inventrix/features/pos/domain/services/scan_code_resolver.dart';
 import 'package:inventrix/features/pos/domain/usecases/pos_receipt_service.dart';
 import 'package:inventrix/features/pos/presentation/bloc/pos_cart_cubit.dart';
 import 'package:inventrix/features/pos/presentation/bloc/pos_checkout_cubit.dart';
+import 'package:inventrix/features/products/domain/usecases/assign_product_barcode.dart';
+import 'package:inventrix/features/settings/domain/entities/numbering_settings.dart';
+import 'package:inventrix/features/settings/domain/repositories/numbering_repository.dart';
+import 'package:inventrix/shared/domain/services/document_kind.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 
-import '../../support/fakes.dart';
 import '../../support/pos_fixture.dart';
 import '../../support/sales_fakes.dart';
 
@@ -141,6 +140,43 @@ void main() {
       expect(cart.state.lines.length, 1);
       expect(cart.state.lines.single.input.quantity, '3');
       expect(cart.state.totals!.total.minorUnits, 15000);
+    });
+
+    test('APPLE@0.5 adds half a kg, then APPLE@0.25 adds a quarter', () async {
+      await f.addPosProduct(
+        name: 'Apple',
+        sku: 'APPLE',
+        unitId: 'kg',
+        selling: '100',
+      );
+      await ready();
+      await scan('APPLE@0.5');
+      expect(cart.state.lines.single.input.quantity, '0.5');
+      expect(cart.state.totals!.total.minorUnits, 5000);
+      await scan('APPLE@0.25');
+      expect(cart.state.lines.single.input.quantity, '0.75');
+      expect(cart.state.totals!.total.minorUnits, 7500);
+    });
+
+    test('a fraction is refused for a unit that needs whole numbers', () async {
+      await f.addPosProduct(name: 'Soap', sku: 'SOAP');
+      await ready();
+      await scan('SOAP@0.5');
+      expect(cart.state.lines, isEmpty);
+      expect(cart.state.notice!.kind, PosNoticeKind.problem);
+    });
+
+    test('a scanned quantity cannot go beyond the stock', () async {
+      await f.addPosProduct(
+        name: 'Apple',
+        sku: 'APPLE',
+        unitId: 'kg',
+        stock: '2',
+      );
+      await ready();
+      await scan('APPLE@5');
+      expect(cart.state.lines, isEmpty);
+      expect(cart.state.notice!.kind, PosNoticeKind.problem);
     });
 
     test('duplicate camera callbacks for one scan add one item', () async {

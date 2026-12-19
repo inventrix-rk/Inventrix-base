@@ -271,6 +271,7 @@ class PosFixture extends SalesFixture {
     String? taxRateId,
     bool inclusive = false,
     String stock = '10',
+    String unitId = 'pcs',
   }) async {
     final result =
         await CreateProduct(
@@ -281,7 +282,7 @@ class PosFixture extends SalesFixture {
         )(
           ProductDraft(
             name: name,
-            unitId: 'pcs',
+            unitId: unitId,
             sku: sku,
             barcode: barcode ?? '',
             sellingPrice: selling,

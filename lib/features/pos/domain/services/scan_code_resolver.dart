@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:equatable/equatable.dart';
+import 'package:inventrix/shared/domain/value_objects/quantity.dart';
 
 /// What kind of code the scanner (or the keyboard) produced.
 enum ScanFormat {
@@ -67,6 +68,21 @@ final class ScanCandidates extends Equatable {
 
   @override
   List<Object?> get props => [raw, codes, problem];
+}
+
+/// A scan that carries its own quantity, such as `Apple@0.5`.
+final class ScanWithQuantity extends Equatable {
+  /// Creates the result.
+  const ScanWithQuantity({required this.code, required this.quantity});
+
+  /// The product code before the `@`.
+  final String code;
+
+  /// The quantity after the `@`.
+  final Quantity quantity;
+
+  @override
+  List<Object?> get props => [code, quantity];
 }
 
 /// Turns what a scanner read into the codes to look up in the products.
@@ -156,6 +172,36 @@ abstract final class ScanCodeResolver {
       return ScanCandidates(raw: text, problem: ScanProblem.notAProductCode);
     }
     return ScanCandidates(raw: text, codes: List.unmodifiable(codes));
+  }
+
+  /// The character that separates a product code from a quantity.
+  static const String quantitySeparator = '@';
+
+  /// Reads `code@quantity` (for example `Apple@0.5`).
+  ///
+  /// Returns `null` unless the text is a plausible product code, then `@`,
+  /// then a quantity above zero with at most 3 decimals. The split happens
+  /// at the last `@`.
+  static ScanWithQuantity? splitQuantity(String raw) {
+    final text = raw.trim();
+    if (text.isEmpty ||
+        text.length > maxCodeLength ||
+        _control.hasMatch(text)) {
+      return null;
+    }
+    final at = text.lastIndexOf(quantitySeparator);
+    if (at <= 0 || at == text.length - 1) {
+      return null;
+    }
+    final code = text.substring(0, at).trim();
+    if (code.isEmpty || !_plausible.hasMatch(code)) {
+      return null;
+    }
+    final quantity = Quantity.tryParse(text.substring(at + 1));
+    if (quantity == null || !quantity.isPositive) {
+      return null;
+    }
+    return ScanWithQuantity(code: code, quantity: quantity);
   }
 
   static Iterable<String> _structured(String text) sync* {

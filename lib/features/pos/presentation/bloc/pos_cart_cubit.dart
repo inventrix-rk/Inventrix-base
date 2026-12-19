@@ -472,8 +472,8 @@ class PosCartCubit extends Cubit<PosCartState> {
       return;
     }
     switch (result.valueOrNull!) {
-      case ScanFound(:final product):
-        await _add(product);
+      case ScanFound(:final product, :final quantity):
+        await _add(product, quantity: quantity);
       case ScanNotFound(:final code):
         _notice(
           PosNoticeKind.problem,
@@ -502,14 +502,18 @@ class PosCartCubit extends Cubit<PosCartState> {
   /// Adds one of [product] (from the search list or the recent chips).
   Future<void> addProduct(Product product) => _serial(() => _add(product));
 
-  Future<void> _add(Product product) async {
+  Future<void> _add(Product product, {Quantity? quantity}) async {
+    final amount = quantity ?? Quantity.fromUnits(1);
     final index = _indexOf(product.id);
     final SalesLineInput input;
     if (index < 0) {
-      input = SalesLineInput(productId: product.id, quantity: '1');
+      input = SalesLineInput(
+        productId: product.id,
+        quantity: amount.toDecimalString(),
+      );
     } else {
       final current = Quantity.tryParse(state.lines[index].input.quantity);
-      final next = (current ?? Quantity.zero) + Quantity.fromUnits(1);
+      final next = (current ?? Quantity.zero) + amount;
       input = _withQuantity(state.lines[index].input, next.toDecimalString());
     }
     final errors = await _apply(
