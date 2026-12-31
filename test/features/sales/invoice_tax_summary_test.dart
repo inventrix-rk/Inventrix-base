@@ -3,8 +3,6 @@ import 'package:inventrix/features/sales/domain/entities/sales_invoice.dart';
 import 'package:inventrix/features/sales/domain/services/invoice_layout.dart';
 import 'package:inventrix/features/sales/domain/services/invoice_tax_summary.dart';
 import 'package:inventrix/features/settings/domain/entities/business_profile.dart';
-import 'package:inventrix/shared/domain/enums/document_status.dart';
-import 'package:inventrix/shared/domain/value_objects/money.dart';
 
 import '../../support/invoice_fixtures.dart';
 

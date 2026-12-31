@@ -4,7 +4,6 @@ import 'package:inventrix/features/pos/data/drift_pos_settings_repository.dart';
 import 'package:inventrix/features/pos/domain/entities/pos_saved_receipt.dart';
 import 'package:inventrix/features/pos/domain/entities/pos_settings.dart';
 
-import '../core/database/database_test_helpers.dart';
 import 'data_test_support.dart';
 
 /// POS storage on a real in-memory SQLite database: the barcode / SKU

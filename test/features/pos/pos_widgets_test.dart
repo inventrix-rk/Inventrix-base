@@ -8,7 +8,6 @@ import 'package:inventrix/features/pos/presentation/widgets/pos_totals_card.dart
 import 'package:inventrix/features/pos/presentation/widgets/receipt_preview.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_input.dart';
 import 'package:inventrix/features/sales/domain/services/invoice_tax_summary.dart';
-import 'package:inventrix/features/sales/domain/entities/sales_totals.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/data_test_support.dart' show product;

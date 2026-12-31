@@ -9,7 +9,6 @@ import 'package:inventrix/features/categories/domain/usecases/update_category.da
 import 'package:inventrix/features/data_exchange/data/adapters/adapter_support.dart';
 import 'package:inventrix/features/data_exchange/domain/entities/data_record.dart';
 import 'package:inventrix/features/data_exchange/domain/entities/dataset_spec.dart';
-import 'package:inventrix/features/data_exchange/domain/entities/import_models.dart';
 import 'package:inventrix/features/data_exchange/domain/services/dataset_adapter.dart';
 
 /// Product categories. Business key: the name.

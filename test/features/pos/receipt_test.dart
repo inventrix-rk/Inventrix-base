@@ -5,7 +5,6 @@ import 'package:inventrix/features/pos/domain/entities/pos_settings.dart';
 import 'package:inventrix/features/pos/domain/receipt/escpos_encoder.dart';
 import 'package:inventrix/features/pos/domain/receipt/pos_sale_receipt.dart';
 import 'package:inventrix/features/pos/domain/receipt/receipt_composer.dart';
-import 'package:inventrix/features/pos/domain/receipt/receipt_document.dart';
 import 'package:inventrix/features/pos/domain/receipt/receipt_text.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_line.dart';
 import 'package:inventrix/features/settings/domain/entities/business_profile.dart';

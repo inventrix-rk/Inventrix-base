@@ -1,4 +1,3 @@
-import 'package:drift/drift.dart';
 import 'package:inventrix/core/database/app_database.dart';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
