@@ -1,0 +1,12 @@
+{
+  "format": "inventrix-policy-job",
+  "version_of_format": 1,
+  "application_id": "com.rk.inventrix",
+  "platform": "android",
+  "channel": "stable",
+  "latest_version": "1.1.0",
+  "recommended_version": "1.1.0",
+  "minimum_supported_version": "1.0.1",
+  "mandatory": true,
+  "release_id": "rel1"
+}

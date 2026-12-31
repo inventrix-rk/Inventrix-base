@@ -1,0 +1,6 @@
+.dart_tool/
+# Signing keys and the customer ledger must never be committed.
+vault/
+keys.json
+ledger.json
+audit.log

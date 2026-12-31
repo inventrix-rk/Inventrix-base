@@ -1,0 +1,16 @@
+{
+  "format": "inventrix-issuance-job",
+  "version": 1,
+  "job_id": "JOB-063ffa989cdd2705",
+  "created_at": "2027-01-01T00:00:00.000Z",
+  "application_id": "com.rk.inventrix",
+  "action": "issue",
+  "customer_id": "cust1",
+  "customer_name": "Asha Traders",
+  "request_id": "REQ-1",
+  "request": "{\"device_signature\":\"3NBT/rk+Sx79YhoVSuBi4kU37vDCYa37vYrZq4V9nB3n6amzaMw4jOfQe5/IjVjXobe3RgAAr8E/4N0S2YoShw==\",\"request\":{\"app_version\":\"1.0.1\",\"application_id\":\"com.rk.inventrix\",\"customer_contact\":\"asha@example.com\",\"customer_name\":\"Asha Traders é \\\"Ltd\\\"\",\"device_fingerprint\":\"02220293e0e51f4aa3ea3b4be2c3996b105758b95759adaf4158af504c7bdd4a\",\"device_public_key\":\"MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEE31LUhOfgEXD/w+f0s7u+TzKbenYoMZ6rEQvd9vxaKkH6LUAhYBC4vQ1ILNDHZEW5O54pRg6IvL91v0kHtfpFQ==\",\"hardware_backed\":true,\"hardware_hint\":\"h\",\"platform\":\"android\",\"replaces_license_id\":null,\"request_id\":\"REQ-1\",\"requested_at\":\"2026-12-30T10:00:00.000Z\",\"requested_plan\":\"yearly\"}}",
+  "platform": "android",
+  "license_type": "yearly",
+  "support": true,
+  "replaces_license_id": null
+}
