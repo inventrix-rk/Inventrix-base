@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "483845927205",
+    "project_id": "inventrix-rk",
+    "storage_bucket": "inventrix-rk.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:483845927205:android:d4b53b58f3a3c7ddc9eacc",
+        "android_client_info": {
+          "package_name": "com.rk.inventrix"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD-bzSKZo8U5cRgb7o2ss-PQCzD5U_CZI0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

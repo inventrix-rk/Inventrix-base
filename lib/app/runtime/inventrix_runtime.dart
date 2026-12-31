@@ -6,6 +6,7 @@ import 'package:inventrix/core/constants/app_constants.dart';
 import 'package:inventrix/core/database/app_database.dart';
 import 'package:inventrix/core/database/database_session.dart';
 import 'package:inventrix/core/database/encrypted_database_opener.dart';
+import 'package:inventrix/core/database/license_write_guard.dart';
 import 'package:inventrix/core/database/sqlcipher_gateway_impl.dart';
 import 'package:inventrix/core/security/secret_store.dart';
 import 'package:inventrix/core/security/secure_storage_secret_store.dart';
@@ -15,6 +16,7 @@ import 'package:inventrix/features/backup/domain/entities/restore_notice.dart';
 import 'package:inventrix/features/backup/domain/repositories/app_runtime.dart';
 import 'package:inventrix/features/backup/domain/usecases/recover_restore.dart';
 import 'package:inventrix/features/customers/domain/usecases/ensure_walk_in_customer.dart';
+import 'package:inventrix/features/licensing/domain/services/license_service.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
@@ -45,8 +47,13 @@ final class InventrixRuntime extends ChangeNotifier implements AppRuntime {
   InventrixRuntime({
     GetIt? locator,
     Future<DatabaseOpening> Function()? openDatabase,
+    this.license,
   }) : _locator = locator ?? getIt,
        _openDatabase = openDatabase ?? _openSecureDatabase;
+
+  /// Licence of this installation; outlives restores. `null` disables
+  /// licensing (tests and platforms that are not sold).
+  final LicenseService? license;
 
   final GetIt _locator;
   final Future<DatabaseOpening> Function() _openDatabase;
@@ -101,6 +108,9 @@ final class InventrixRuntime extends ChangeNotifier implements AppRuntime {
         )();
       }
       _failureMessage = null;
+      if (!restartInProcess) {
+        await license?.load();
+      }
       // Unlock (or create, or migrate) the encrypted database first. This
       // never deletes or resets anything when the key is missing or wrong.
       final opening = await _openDatabase();
@@ -108,6 +118,7 @@ final class InventrixRuntime extends ChangeNotifier implements AppRuntime {
         locator: _locator,
         runtime: this,
         session: opening.session,
+        license: license,
       );
       await _locator<AppDatabase>().initialize();
       await opening.assertEncryptedOnDisk();
@@ -117,6 +128,10 @@ final class InventrixRuntime extends ChangeNotifier implements AppRuntime {
       } on Object catch (error, stackTrace) {
         // The sales form creates it on demand too; never block start-up.
         _log.warning('Could not prepare the walk-in customer', error, stackTrace);
+      }
+      // From here on, business changes need a valid licence.
+      if (license != null) {
+        _locator<LicenseWriteGuard>().arm();
       }
       try {
         _notice = await _locator<ReconcileRestoreJournal>()();

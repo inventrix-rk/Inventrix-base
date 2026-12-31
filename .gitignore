@@ -46,3 +46,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Licence signing keys and customer ledger
+**/vault/
+**/android/key.properties
+*.jks

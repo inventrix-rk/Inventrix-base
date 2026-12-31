@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
@@ -132,6 +135,10 @@ import 'package:inventrix/features/sales/presentation/bloc/sales_form_cubit.dart
 import 'package:inventrix/features/sales/presentation/pages/sales_detail_page.dart';
 import 'package:inventrix/features/sales/presentation/pages/sales_form_page.dart';
 import 'package:inventrix/features/sales/presentation/pages/sales_page.dart';
+import 'package:inventrix/features/licensing/domain/services/license_service.dart';
+import 'package:inventrix/features/licensing/presentation/bloc/license_bloc.dart';
+import 'package:inventrix/features/licensing/presentation/pages/licensing_page.dart';
+import 'package:license_core/license_core.dart';
 import 'package:inventrix/features/settings/presentation/legal/legal_content.dart';
 import 'package:inventrix/features/settings/presentation/legal/legal_page.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dart';
@@ -173,6 +180,7 @@ abstract final class AppRouter {
     RouteNames.data,
     RouteNames.audit,
     RouteNames.tax,
+    RouteNames.license,
     RouteNames.settings,
   };
 
@@ -217,7 +225,31 @@ abstract final class AppRouter {
     return GoRouter(
       initialLocation: initialLocation,
       observers: observers,
-      redirect: (context, state) => _setupRedirect(di, state),
+      redirect: (context, state) {
+        final path = state.uri.path;
+        final access = di.isRegistered<LicenseService>()
+            ? di<LicenseService>().current.mode
+            : AccessMode.full;
+        if (access != AccessMode.full) {
+          final exit =
+              path == RoutePaths.license ||
+              path == RoutePaths.backup ||
+              path == RoutePaths.data ||
+              path.startsWith('${RoutePaths.data}/');
+          if (exit) {
+            return null;
+          }
+          // Expired: the data stays browsable (writes are blocked below the
+          // repositories). Never activated: only licensing and data exits.
+          if (access == AccessMode.unlicensed || path == RoutePaths.pos) {
+            return RoutePaths.license;
+          }
+        }
+        return _setupRedirect(di, state);
+      },
+      refreshListenable: di.isRegistered<LicenseService>()
+          ? _LicenseListenable(di<LicenseService>().changes)
+          : null,
       errorBuilder: (context, state) =>
           NotFoundPage(location: state.uri.toString()),
       routes: [
@@ -522,6 +554,17 @@ abstract final class AppRouter {
                             phase: destination.phase,
                           ),
                         ),
+                    GoRoute(
+                      path: 'license',
+                      name: RouteNames.license,
+                      builder: (context, state) =>
+                          di.isRegistered<LicenseService>()
+                          ? BlocProvider(
+                              create: (_) => LicenseBloc(di<LicenseService>()),
+                              child: const LicensingPage(),
+                            )
+                          : const NotFoundPage(location: RoutePaths.license),
+                    ),
                     GoRoute(
                       path: 'settings',
                       name: RouteNames.settings,
@@ -1165,3 +1208,18 @@ GoRoute _taxList(GetIt di, String path, String name, TaxListKind kind) =>
         child: TaxListPage(kind: kind),
       ),
     );
+
+/// Re-runs the redirect when the licence changes. Lives as long as the app.
+final class _LicenseListenable extends ChangeNotifier {
+  _LicenseListenable(Stream<void> changes) {
+    _subscription = changes.listen((_) => notifyListeners());
+  }
+
+  late final StreamSubscription<void> _subscription;
+
+  @override
+  void dispose() {
+    unawaited(_subscription.cancel());
+    super.dispose();
+  }
+}

@@ -51,6 +51,24 @@ jobs:
           echo "numeric=${NUMERIC_VERSION}" >> "$GITHUB_OUTPUT"
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
+      - name: Check release configuration
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          PUBLIC_KEYS: ${{ vars.INVENTRIX_PUBLIC_KEYS }}
+        shell: bash
+        run: |
+          missing=""
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD PUBLIC_KEYS; do
+            [ -n "${!name}" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Release refused. Not set:$missing (PUBLIC_KEYS is the INVENTRIX_PUBLIC_KEYS variable)."
+            exit 1
+          fi
+
       - name: Set up release signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -59,31 +77,15 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         shell: bash
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            if [ -z "$KEYSTORE_PASSWORD" ] ||
-               [ -z "$KEY_ALIAS" ] ||
-               [ -z "$KEY_PASSWORD" ]; then
-              echo "::error::Incomplete Android signing secrets."
-              exit 1
-            fi
+          echo "$KEYSTORE_BASE64" | base64 --decode \
+            > android/app/upload-keystore.jks
 
-            mkdir -p android/app
-
-            echo "$KEYSTORE_BASE64" | base64 --decode \
-              > android/app/upload-keystore.jks
-
-            {
-              echo "storePassword=$KEYSTORE_PASSWORD"
-              echo "keyPassword=$KEY_PASSWORD"
-              echo "keyAlias=$KEY_ALIAS"
-              echo "storeFile=upload-keystore.jks"
-            } > android/key.properties
-
-            echo "Release signing configured."
-          else
-            echo "No signing secrets found."
-            echo "Using project's default signing configuration."
-          fi
+          {
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=upload-keystore.jks"
+          } > android/key.properties
 
       - name: Get dependencies
         run: flutter pub get
@@ -103,7 +105,13 @@ jobs:
             if flutter build apk \
               --release \
               --no-pub \
+              --dart-define=INVENTRIX_PUBLIC_KEYS="${{ vars.INVENTRIX_PUBLIC_KEYS }}" \
               --build-name="$VERSION_NAME" \
+              --dart-define=INVENTRIX_VERSION="$VERSION_NAME" \
+              --dart-define=INVENTRIX_FIREBASE_API_KEY="${{ vars.FIREBASE_API_KEY }}" \
+              --dart-define=INVENTRIX_FIREBASE_APP_ID="${{ vars.FIREBASE_ANDROID_APP_ID }}" \
+              --dart-define=INVENTRIX_FIREBASE_PROJECT_ID="${{ vars.FIREBASE_PROJECT_ID }}" \
+              --dart-define=INVENTRIX_FIREBASE_SENDER_ID="${{ vars.FIREBASE_SENDER_ID }}" \
               --build-number="$VERSION_CODE" \
               2>&1 | tee build.log; then
 
@@ -136,11 +144,24 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk \
             "dist/Inventrix-${{ steps.version.outputs.tag }}.apk"
 
+      - name: Verify the APK is signed and record its checksum
+        shell: bash
+        run: |
+          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$apksigner" verify --print-certs "dist/Inventrix-${{ steps.version.outputs.tag }}.apk"
+          cd dist && sha256sum "Inventrix-${{ steps.version.outputs.tag }}.apk" > "Inventrix-${{ steps.version.outputs.tag }}.apk.sha256"
+
+      # RELEASES_REPO is optional: a separate repository that holds only releases.
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
+          repository: ${{ vars.RELEASES_REPO || github.repository }}
+          token: ${{ secrets.RELEASES_TOKEN || github.token }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          body: "Build number: ${{ github.run_number }}"
           name: Inventrix ${{ steps.version.outputs.tag }}
-          files: dist/Inventrix-${{ steps.version.outputs.tag }}.apk
+          files: dist/Inventrix-${{ steps.version.outputs.tag }}.apk*
+          fail_on_unmatched_files: true
           generate_release_notes: true
           prerelease: ${{ contains(github.ref_name, '-') }}
 
@@ -208,7 +229,9 @@ jobs:
         run: |
           flutter build windows --release `
             --no-pub `
+            --dart-define=INVENTRIX_PUBLIC_KEYS="${{ vars.INVENTRIX_PUBLIC_KEYS }}" `
             --build-name="${{ steps.version.outputs.numeric }}" `
+            --dart-define=INVENTRIX_VERSION="${{ steps.version.outputs.numeric }}" `
             --build-number="${{ github.run_number }}"
 
       - name: Package Windows application
@@ -229,10 +252,14 @@ jobs:
             -Force
 
           Write-Host "Created $zip"
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  $zip" | Out-File "$zip.sha256" -Encoding ascii
 
       - name: Upload Windows to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          repository: ${{ vars.RELEASES_REPO || github.repository }}
+          token: ${{ secrets.RELEASES_TOKEN || github.token }}
           tag_name: ${{ steps.version.outputs.tag }}
-          files: Inventrix-${{ steps.version.outputs.tag }}-Windows.zip
+          files: Inventrix-${{ steps.version.outputs.tag }}-Windows.zip*
           fail_on_unmatched_files: true

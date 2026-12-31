@@ -17,6 +17,8 @@ const _frameworkPackages = [
   'printing',
   'pdf',
   'mobile_scanner',
+  'firebase_core',
+  'firebase_app_check',
   'print_bluetooth_thermal',
 ];
 

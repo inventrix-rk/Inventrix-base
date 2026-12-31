@@ -6,9 +6,13 @@ abstract final class AppConstants {
   /// SQLite file base name; `drift_flutter` appends `.sqlite`.
   static const String databaseName = 'inventory_management';
 
-  /// Version of the app, written into every backup manifest. Keep in step
-  /// with the `version:` line of `pubspec.yaml`.
-  static const String appVersion = '1.0.0';
+  /// Version of this build. Release CI passes the tag through
+  /// `--dart-define=INVENTRIX_VERSION=...`, together with `--build-name`.
+  /// The default must match `version:` in `pubspec.yaml` (tested).
+  static const String appVersion = String.fromEnvironment(
+    'INVENTRIX_VERSION',
+    defaultValue: '1.0.1',
+  );
 
   /// Default currency used until the user changes it in settings.
   static const String defaultCurrencyCode = 'INR';

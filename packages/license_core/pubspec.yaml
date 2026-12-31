@@ -1,0 +1,11 @@
+name: license_core
+description: Signed offline licence format, verification and entitlement rules for Inventrix.
+version: 1.0.0
+publish_to: 'none'
+environment:
+  sdk: ^3.10.0
+dependencies:
+  crypto: ">=3.0.3 <4.0.0"
+  cryptography: ^2.9.0
+dev_dependencies:
+  test: ^1.25.0

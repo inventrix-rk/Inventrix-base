@@ -21,6 +21,7 @@ abstract final class RoutePaths {
   static const String expenses = '/more/expenses';
   static const String reports = '/more/reports';
   static const String backup = '/more/backup';
+  static const String license = '/more/license';
 
   /// The Import & Export Center and its steps.
   static const String data = '/more/data';

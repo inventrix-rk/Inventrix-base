@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:ui';
 
+import 'package:inventrix/app/runtime/create_license_service.dart';
 import 'package:inventrix/app/runtime/inventrix_host.dart';
 import 'package:inventrix/app/runtime/inventrix_runtime.dart';
 import 'package:inventrix/app/runtime/startup_failure_app.dart';
+import 'package:inventrix/core/firebase/firebase_bootstrap.dart';
 import 'package:inventrix/core/logging/app_logger.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
@@ -29,12 +32,24 @@ Future<void> bootstrap() async {
     return true;
   };
 
-  final runtime = InventrixRuntime();
+  InventrixRuntime? runtime;
   try {
+    final license = createLicenseService();
+    runtime = InventrixRuntime(license: license);
+    if (license != null) {
+      // Keep the status and the last-seen time current while running.
+      AppLifecycleListener(onResume: () => unawaited(license.refresh()));
+      Timer.periodic(
+        const Duration(minutes: 15),
+        (_) => unawaited(license.refresh()),
+      );
+    }
     await runtime.start();
     runApp(InventrixHost(runtime: runtime));
+    // After the app is on screen: nothing local depends on Firebase.
+    unawaited(initializeFirebase());
   } on Object catch (error, stackTrace) {
     log.severe('Startup failed', error, stackTrace);
-    runApp(StartupFailureApp(message: runtime.failureMessage));
+    runApp(StartupFailureApp(message: runtime?.failureMessage));
   }
 }

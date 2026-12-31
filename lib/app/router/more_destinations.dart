@@ -165,6 +165,15 @@ const List<MoreDestination> moreDestinations = [
     subtitle: 'Activity log and auditor exports',
   ),
   MoreDestination(
+    name: RouteNames.license,
+    path: RoutePaths.license,
+    title: 'Licence',
+    icon: Icons.verified_user_outlined,
+    phase: 14,
+    group: MoreGroup.system,
+    subtitle: 'Activation, support and updates',
+  ),
+  MoreDestination(
     name: RouteNames.settings,
     path: RoutePaths.settings,
     title: 'Settings',

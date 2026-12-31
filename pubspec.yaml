@@ -70,6 +70,15 @@ dependencies:
   # AES-256-GCM, HKDF and Argon2id for the encrypted backup container.
   cryptography: ^2.9.0
 
+  # Firebase (Phase 1), started on Android only. cloud_firestore comes with
+  # release retrieval (Phase 6). Ranges checked by CI, not locally.
+  firebase_core: ">=4.0.0 <6.0.0"
+  firebase_app_check: ">=0.4.1 <2.0.0"
+
+  # Offline licensing rules, shared with tools/license_admin.
+  license_core:
+    path: packages/license_core
+
   # POS billing (Feature 2). Wide ranges: pub.dev could not be reached while
   # writing; `flutter pub get` resolves compatible versions.
   # Camera barcode / QR scanning (ML Kit on Android, Vision on iOS). The code

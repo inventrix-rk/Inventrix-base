@@ -13,6 +13,7 @@ import 'package:inventrix/app/router/route_paths.dart';
 import 'package:inventrix/core/database/app_database.dart';
 import 'package:inventrix/core/database/database_session.dart';
 import 'package:inventrix/features/backup/domain/repositories/app_runtime.dart';
+import 'package:inventrix/features/licensing/domain/services/license_service.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dart';
 
 /// Global service locator.
@@ -28,9 +29,15 @@ Future<void> configureDependencies({
   AppDatabase? database,
   DatabaseSession? session,
   AppRuntime? runtime,
+  LicenseService? license,
 }) async {
   final target = locator ?? getIt;
-  registerCore(target, database: database, session: session);
+  registerCore(
+    target,
+    database: database,
+    session: session,
+    license: license,
+  );
   registerRepositories(target);
   registerUseCases(target);
   registerBlocs(target);

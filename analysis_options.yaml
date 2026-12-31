@@ -15,6 +15,9 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+    # Separate packages: analyse and test each from its own folder.
+    - tools/**
+    - packages/**
 
 linter:
   rules:
