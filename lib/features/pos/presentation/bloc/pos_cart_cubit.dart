@@ -28,8 +28,8 @@ import 'package:inventrix/features/sales/domain/services/sales_line_builder.dart
 import 'package:inventrix/features/sales/domain/services/sales_stock_check.dart';
 import 'package:inventrix/features/settings/domain/repositories/numbering_repository.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
-import 'package:inventrix/shared/domain/services/document_kind.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
+import 'package:inventrix/shared/domain/services/document_kind.dart';
 import 'package:inventrix/shared/domain/value_objects/currency_config.dart';
 import 'package:inventrix/shared/domain/value_objects/discount.dart';
 import 'package:inventrix/shared/domain/value_objects/quantity.dart';

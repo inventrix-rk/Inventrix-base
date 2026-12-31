@@ -1,5 +1,4 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/features/pos/domain/services/scan_code_resolver.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
@@ -248,7 +247,6 @@ class PosScannerPanelState extends State<PosScannerPanel>
                     MobileScanner(
                       controller: _controller,
                       onDetect: _onDetect,
-                      fit: BoxFit.cover,
                     )
                   else
                     _Placeholder(

@@ -1,6 +1,6 @@
 import 'package:go_router/go_router.dart';
-import 'package:inventrix/app/theme/app_dimensions.dart';
 import 'package:inventrix/app/shell/app_sidebar.dart';
+import 'package:inventrix/app/theme/app_dimensions.dart';
 import 'package:inventrix/shared/presentation/widgets/app_bottom_navigation.dart';
 import 'package:material_ui/material_ui.dart';
 

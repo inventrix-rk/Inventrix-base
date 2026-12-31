@@ -11,9 +11,9 @@ import 'package:inventrix/features/sales/presentation/widgets/date_text.dart';
 import 'package:inventrix/features/sales/presentation/widgets/sales_status_chip.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
-import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/shared/presentation/widgets/app_adaptive_table.dart';
 import 'package:inventrix/shared/presentation/widgets/app_shortcut.dart';
+import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Sales invoices with search, status filter and the approval switch.

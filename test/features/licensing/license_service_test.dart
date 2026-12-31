@@ -75,7 +75,7 @@ void main() {
     return created;
   }
 
-  reset() {
+  void reset() {
     clock = _Clock();
     store = _Store();
   }

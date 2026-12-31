@@ -10,8 +10,8 @@ import 'package:inventrix/features/payments/domain/entities/payment_kind.dart';
 import 'package:inventrix/features/payments/presentation/bloc/payments_bloc.dart';
 import 'package:inventrix/features/purchases/presentation/widgets/date_text.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
-import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/shared/presentation/widgets/app_adaptive_table.dart';
+import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Payment history: receipts, supplier payments and refunds.

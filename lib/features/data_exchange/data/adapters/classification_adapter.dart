@@ -109,7 +109,7 @@ final class ClassificationAdapter implements DatasetAdapter {
         label: 'Primary',
         kind: FieldKind.boolean,
         example: 'yes',
-        help: 'yes makes this the product\'s primary code.',
+        help: "yes makes this the product's primary code.",
       ),
     ],
   );

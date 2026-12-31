@@ -140,7 +140,7 @@ class PosSettingsCubit extends Cubit<PosSettingsState> {
     emit(state.copyWith(listingDevices: false, devices: devices));
     if (devices.isEmpty) {
       _say(
-        'No paired printers found. Pair the printer in the phone\'s Bluetooth '
+        "No paired printers found. Pair the printer in the phone's Bluetooth "
         'settings first.',
         error: true,
       );

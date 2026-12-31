@@ -9,9 +9,9 @@ import 'package:inventrix/features/customers/presentation/bloc/customer_bloc.dar
 import 'package:inventrix/features/customers/presentation/bloc/customer_event.dart';
 import 'package:inventrix/features/customers/presentation/bloc/customer_state.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
-import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/shared/presentation/widgets/app_adaptive_table.dart';
 import 'package:inventrix/shared/presentation/widgets/app_shortcut.dart';
+import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Customer list with search and archive toggle.

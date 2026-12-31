@@ -121,8 +121,9 @@ class FakePurchaseRepository implements PurchaseRepository, Rollbackable {
 
   Result<PurchaseInvoice> _guard(String id, Set<DocumentStatus> from) {
     final i = items[id];
-    if (i == null)
+    if (i == null) {
       return const Result.failure(NotFoundFailure('Purchase not found.'));
+    }
     if (!from.contains(i.status)) {
       return const Result.failure(
         ValidationFailure('This purchase was changed in the meantime.'),

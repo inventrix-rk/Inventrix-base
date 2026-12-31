@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/painting.dart' show MatrixUtils;
 import 'package:flutter/services.dart';
 import 'package:inventrix/app/theme/app_radius.dart';
 import 'package:material_ui/material_ui.dart';
@@ -204,7 +203,7 @@ class _DropdownMenuState<T> extends State<_DropdownMenu<T>> {
     final keyboard = view.viewInsets.bottom / view.devicePixelRatio;
     final screen = view.physicalSize.height / view.devicePixelRatio;
     final covered = math.max(
-      0.0,
+      0,
       keyboard - (screen - info.overlaySize.height),
     );
     final below =

@@ -266,7 +266,7 @@ final class ArchiveSpreadsheetCodec implements SpreadsheetCodec {
           }
           value = out.toString();
         } else {
-          final v = RegExp(r'<v>(.*?)</v>', dotAll: true).firstMatch(inner);
+          final v = RegExp('<v>(.*?)</v>', dotAll: true).firstMatch(inner);
           final raw = v == null ? '' : _unescape(v.group(1)!);
           switch (type) {
             case 's':
@@ -370,7 +370,7 @@ final class ArchiveSpreadsheetCodec implements SpreadsheetCodec {
   }
 
   static String _unescape(String s) => s
-      .replaceAllMapped(RegExp(r'&#x([0-9A-Fa-f]+);'), (m) {
+      .replaceAllMapped(RegExp('&#x([0-9A-Fa-f]+);'), (m) {
         final c = int.tryParse(m.group(1)!, radix: 16);
         return c == null ? '' : String.fromCharCode(c);
       })

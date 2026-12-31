@@ -7,18 +7,9 @@ import 'package:inventrix/features/data_exchange/interchange/domain/schema/inter
 ///
 /// It is a flat key / value map so both containers carry the same content.
 final class PackageManifest {
+
   /// Creates a manifest from its flat [entries].
   const PackageManifest(this.entries);
-
-  /// Name of the metadata sheet / file.
-  static const String metaSheet = '_meta';
-
-  /// Name of the ZIP manifest file.
-  static const String manifestFile = 'manifest.json';
-
-  /// Flat entries.
-  final Map<String, String> entries;
-
   /// Builds the manifest of an export.
   factory PackageManifest.forExport({
     required ModuleDef module,
@@ -26,8 +17,7 @@ final class PackageManifest {
     required Map<String, int> rowCounts,
     required String currencyCode,
     required int currencyDecimalPlaces,
-    String appVersion = '',
-    required String format,
+    required String format, String appVersion = '',
     bool template = false,
   }) {
     final e = <String, String>{
@@ -58,7 +48,7 @@ final class PackageManifest {
       'convention.null': 'Empty cell = NULL; [empty] = empty text.',
       'convention.text':
           'Text that starts with = + - @ tab, CR or an apostrophe is '
-          "prefixed with an apostrophe; a leading backslash is doubled.",
+          'prefixed with an apostrophe; a leading backslash is doubled.',
     };
     for (final s in module.sheets) {
       e['dataset.${s.sheet}'] =
@@ -71,6 +61,15 @@ final class PackageManifest {
     }
     return PackageManifest(e);
   }
+
+  /// Name of the metadata sheet / file.
+  static const String metaSheet = '_meta';
+
+  /// Name of the ZIP manifest file.
+  static const String manifestFile = 'manifest.json';
+
+  /// Flat entries.
+  final Map<String, String> entries;
 
   /// Parses `manifest.json`.
   static PackageManifest? fromJson(String json) {

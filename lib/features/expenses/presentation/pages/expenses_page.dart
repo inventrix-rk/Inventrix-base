@@ -11,9 +11,9 @@ import 'package:inventrix/features/expenses/presentation/bloc/expenses_event.dar
 import 'package:inventrix/features/expenses/presentation/widgets/expense_formatters.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
-import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/shared/presentation/widgets/app_adaptive_table.dart';
 import 'package:inventrix/shared/presentation/widgets/app_shortcut.dart';
+import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Expense history with search and status, category and date filters.

@@ -212,11 +212,11 @@ void main() {
   });
 
   test('receipt details survive encoding', () {
-    final x = PosReceiptExtras(
+    const x = PosReceiptExtras(
       invoiceId: 'a',
       number: 'INV-1',
       totalMinor: 5,
-      payments: const [(name: 'Cash', minor: 9)],
+      payments: [(name: 'Cash', minor: 9)],
       tenderedMinor: 9,
       changeMinor: 4,
       balanceMinor: 0,

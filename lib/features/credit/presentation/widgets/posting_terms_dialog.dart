@@ -6,7 +6,6 @@ import 'package:inventrix/features/credit/presentation/bloc/posting_terms_cubit.
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/payments/domain/entities/payment_method.dart';
 import 'package:inventrix/features/payments/domain/entities/payment_plan.dart';
-import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// What the user decided in the "how is it paid" dialog.
@@ -267,9 +266,9 @@ class _TermsDialogState extends State<_TermsDialog> {
         key: const Key('terms_no_limit'),
       );
     }
-    final Money available = check.available!;
+    final available = check.available!;
     final exceeded = check.status == CreditStatus.exceeded;
-    final String status = switch (check.status) {
+    final status = switch (check.status) {
       CreditStatus.exceeded =>
         'Over the limit by ${formatter.format(check.overBy)}. Approval needed.',
       CreditStatus.warning => 'Within the limit, but close to it.',

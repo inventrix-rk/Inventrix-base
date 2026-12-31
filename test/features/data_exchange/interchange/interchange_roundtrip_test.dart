@@ -1,5 +1,3 @@
-import 'package:inventrix/features/data_exchange/interchange/domain/schema/interchange_tables.dart';
-
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +9,7 @@ import 'package:inventrix/features/data_exchange/domain/services/import_limits.d
 import 'package:inventrix/features/data_exchange/interchange/domain/package/dependency_resolver.dart';
 import 'package:inventrix/features/data_exchange/interchange/domain/package/package_models.dart';
 import 'package:inventrix/features/data_exchange/interchange/domain/schema/interchange_modules.dart';
+import 'package:inventrix/features/data_exchange/interchange/domain/schema/interchange_tables.dart';
 import 'package:inventrix/features/data_exchange/interchange/domain/usecases/interchange_service.dart';
 
 import '../../../support/interchange_data.dart';
@@ -578,7 +577,7 @@ void main() {
         isTrue,
       );
       expect(
-        (await _errorsOf(await _export('products'), target: _withTax())),
+        await _errorsOf(await _export('products'), target: _withTax()),
         isEmpty,
       );
     });
@@ -668,8 +667,9 @@ void main() {
         final m = _sheet(s, '_meta');
         for (final r in m.rows) {
           if (r[0] == 'dataset.Sales') r[1] = 'table=sales_invoices;rows=0';
-          if (r[0] == 'dataset.Sales_Tax_Details')
+          if (r[0] == 'dataset.Sales_Tax_Details') {
             r[1] = 'table=invoice_item_tax_components;rows=0';
+          }
         }
       });
       final e = await _errorsOf(tampered, target: dst);

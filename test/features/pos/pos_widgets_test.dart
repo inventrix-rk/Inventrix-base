@@ -77,7 +77,7 @@ void main() {
   testWidgets('cart tiles call back for plus, minus, remove and edit', (
     tester,
   ) async {
-    final p = product(id: 'p1', name: 'Hammer');
+    final p = product();
     final calls = <String>[];
     await tester.pumpWidget(
       host(
@@ -86,7 +86,7 @@ void main() {
           child: PosCartList(
             lines: [
               PosCartLine(
-                input: SalesLineInput(productId: 'p1', quantity: '2'),
+                input: const SalesLineInput(productId: 'p1', quantity: '2'),
                 product: p,
               ),
             ],

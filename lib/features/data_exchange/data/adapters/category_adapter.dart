@@ -1,5 +1,4 @@
 import 'package:inventrix/core/result/result.dart';
-import 'package:inventrix/core/validators/field_errors.dart';
 import 'package:inventrix/features/categories/domain/entities/category.dart';
 import 'package:inventrix/features/categories/domain/repositories/category_repository.dart';
 import 'package:inventrix/features/categories/domain/usecases/archive_category.dart';
@@ -113,7 +112,7 @@ final class CategoryAdapter implements DatasetAdapter {
   ) async {
     final name = (values['name'] ?? '').trim();
     final description = (values['description'] ?? '').trim();
-    final FieldErrors errors = validateCategoryFields(name, description);
+    final errors = validateCategoryFields(name, description);
     final failure = errors.isEmpty ? null : errors.toFailure();
     final status = canonicalStatus(
       values['status'] ?? '',

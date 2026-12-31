@@ -1,10 +1,10 @@
-import 'package:inventrix/features/products/presentation/widgets/product_barcode_action.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
+import 'package:inventrix/features/products/presentation/widgets/product_barcode_action.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/shared/presentation/widgets/stored_image.dart';
 import 'package:material_ui/material_ui.dart';

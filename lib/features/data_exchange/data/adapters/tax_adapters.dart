@@ -389,7 +389,7 @@ final class TaxRuleAdapter extends _TaxAdapter {
         clearable: true,
         aliases: ['region'],
         example: 'TN',
-        help: 'Region code of a jurisdiction of the profile\'s regime. '
+        help: "Region code of a jurisdiction of the profile's regime. "
             'Empty / [clear] = everywhere.',
       ),
       FieldSpec(
@@ -964,9 +964,7 @@ final class TaxComponentAdapter extends _TaxAdapter {
     final fixedText = (v['fixed_amount'] ?? '').trim();
     if (fixedText.isNotEmpty) {
       final m = RegExp(r'^\d+(\.\d+)?$').hasMatch(fixedText) &&
-              (fixedText.contains('.')
-                  ? fixedText.split('.')[1].length <= decimals
-                  : true)
+              (!fixedText.contains('.') || fixedText.split('.')[1].length <= decimals)
           ? _parseMinor(fixedText)
           : null;
       if (m == null) {

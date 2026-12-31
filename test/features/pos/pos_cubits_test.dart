@@ -119,7 +119,6 @@ void main() {
     test('scanning a barcode adds the product with quantity 1', () async {
       final soap = await f.addPosProduct(
         barcode: '8901234567890',
-        selling: '50',
       );
       await ready();
       await scan('8901234567890');
@@ -132,7 +131,7 @@ void main() {
     });
 
     test('scanning the same product again raises the quantity', () async {
-      await f.addPosProduct(barcode: '8901234567890', selling: '50');
+      await f.addPosProduct(barcode: '8901234567890');
       await ready();
       await scan('8901234567890');
       await scan('8901234567890');
@@ -159,7 +158,7 @@ void main() {
     });
 
     test('a fraction is refused for a unit that needs whole numbers', () async {
-      await f.addPosProduct(name: 'Soap', sku: 'SOAP');
+      await f.addPosProduct(sku: 'SOAP');
       await ready();
       await scan('SOAP@0.5');
       expect(cart.state.lines, isEmpty);
@@ -336,7 +335,7 @@ void main() {
     test(
       'an unknown barcode can be assigned to a product and then sells',
       () async {
-        final soap = await f.addPosProduct(name: 'Soap');
+        final soap = await f.addPosProduct();
         await ready();
         await scan('55556666');
         final code = cart.state.notice!.unknownCode!;
@@ -398,7 +397,7 @@ void main() {
     test(
       'restored lines that can no longer be sold are dropped with a note',
       () async {
-        final soap = await f.addPosProduct(name: 'Soap', barcode: '12345678');
+        final soap = await f.addPosProduct(barcode: '12345678');
         await ready();
         await scan('12345678');
         f.products.items[soap.id] = soap.archived(f.clock.now());
@@ -462,7 +461,7 @@ void main() {
 
   group('checkout', () {
     Future<void> fullCart({String qty = '1'}) async {
-      await f.addPosProduct(barcode: '12345678', selling: '50');
+      await f.addPosProduct(barcode: '12345678');
       await ready();
       await scan('12345678');
       if (qty != '1') {

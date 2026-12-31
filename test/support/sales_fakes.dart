@@ -126,8 +126,9 @@ class FakeSalesRepository implements SalesRepository, Rollbackable {
 
   Result<SalesInvoice> _guard(String id, Set<DocumentStatus> from) {
     final i = items[id];
-    if (i == null)
+    if (i == null) {
       return const Result.failure(NotFoundFailure('Sales not found.'));
+    }
     if (!from.contains(i.status)) {
       return const Result.failure(
         ValidationFailure('This sale was changed in the meantime.'),

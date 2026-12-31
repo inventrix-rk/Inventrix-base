@@ -1,7 +1,3 @@
-import '../support/fakes.dart';
-import '../support/payment_guard_fake.dart';
-import 'data_test_support.dart';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/database/drift_transaction_runner.dart';
 import 'package:inventrix/core/errors/failure.dart';
@@ -31,6 +27,10 @@ import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/domain/value_objects/discount.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/domain/value_objects/quantity.dart';
+
+import '../support/fakes.dart';
+import '../support/payment_guard_fake.dart';
+import 'data_test_support.dart';
 
 /// Audit repository that can be switched to fail, to prove atomicity.
 class _SwitchableAudit implements AuditLogRepository {
@@ -205,7 +205,7 @@ void main() {
 
   test('a draft round-trips with its lines and snapshots', () async {
     final id = await draft([
-      SalesLineInput(
+      const SalesLineInput(
         productId: 'p1',
         quantity: '3',
         unitPrice: '12.50',
@@ -261,7 +261,7 @@ void main() {
   });
 
   test('posting updates stock, ledger, number and audit together', () async {
-    final id = await draft([line('10', price: '10'), line('4', id: 'p2')]);
+    final id = await draft([line('10'), line('4', id: 'p2')]);
     final posted = (await post(id)).valueOrNull!;
     expect(posted.status, DocumentStatus.posted);
     expect(posted.number, 'INV-000001');
@@ -362,7 +362,7 @@ void main() {
   });
 
   test('voiding puts the stock back and keeps the document', () async {
-    final id = await draft([line('10', price: '10')]);
+    final id = await draft([line('10')]);
     (await post(id)).valueOrNull!;
     final voided = (await voidSale(id, reason: 'Wrong')).valueOrNull!;
     expect(voided.status, DocumentStatus.voided);

@@ -119,8 +119,8 @@ void main() {
     },
     build: build,
     act: (bloc) async {
-      bloc.add(const ProductsStarted());
-      bloc.add(const ProductsArchivedFilterChanged(includeArchived: true));
+      bloc..add(const ProductsStarted())
+      ..add(const ProductsArchivedFilterChanged(includeArchived: true));
     },
     verify: (bloc) {
       expect(bloc.state.products.single.isArchived, isTrue);
@@ -132,8 +132,8 @@ void main() {
     setUp: () async => add('Hammer'),
     build: build,
     act: (bloc) async {
-      bloc.add(const ProductsStarted());
-      bloc.add(const ProductArchiveToggled('id-1', archive: true));
+      bloc..add(const ProductsStarted())
+      ..add(const ProductArchiveToggled('id-1', archive: true));
     },
     verify: (bloc) {
       expect(bloc.state.status, ViewStatus.empty);

@@ -81,8 +81,8 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(bloc.state.items.single.id, b.id);
 
-      bloc.add(const PurchasesStatusChanged(null));
-      bloc.add(const PurchasesSearchChanged('PUR-000001'));
+      bloc..add(const PurchasesStatusChanged(null))
+      ..add(const PurchasesSearchChanged('PUR-000001'));
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);

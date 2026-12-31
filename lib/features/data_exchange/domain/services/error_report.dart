@@ -21,7 +21,7 @@ abstract final class ErrorReport {
     rows: [
       for (final i in plan.allIssues)
         [
-          i.row == 0 ? '' : '${i.row}',
+          if (i.row == 0) '' else '${i.row}',
           i.field ?? '',
           i.severity.name,
           i.code,

@@ -30,8 +30,8 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
 
   static const double _margin = 32;
   static const double _body = 8.5;
-  static final PdfColor _line = PdfColors.grey400;
-  static final PdfColor _head = PdfColors.grey200;
+  static const PdfColor _line = PdfColors.grey400;
+  static const PdfColor _head = PdfColors.grey200;
 
   @override
   Future<Result<Uint8List>> render(
@@ -72,7 +72,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
               pw.SizedBox(height: 10),
               pw.Text(
                 layout.statusNote!,
-                style: pw.TextStyle(
+                style: const pw.TextStyle(
                   fontSize: 13,
                   fontWeight: pw.FontWeight.bold,
                   color: PdfColors.red800,
@@ -83,7 +83,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
               pw.SizedBox(height: 10),
               pw.Text(
                 'Notes',
-                style: pw.TextStyle(
+                style: const pw.TextStyle(
                   fontWeight: pw.FontWeight.bold,
                   fontSize: _body,
                 ),
@@ -125,7 +125,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
           opacity: 0.12,
           child: pw.Text(
             'VOID',
-            style: pw.TextStyle(
+            style: const pw.TextStyle(
               fontSize: 140,
               fontWeight: pw.FontWeight.bold,
               color: PdfColors.red800,
@@ -139,7 +139,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
   pw.Widget _runningHeader(InvoiceLayout layout) => pw.Container(
     padding: const pw.EdgeInsets.only(bottom: 6),
     margin: const pw.EdgeInsets.only(bottom: 8),
-    decoration: pw.BoxDecoration(
+    decoration: const pw.BoxDecoration(
       border: pw.Border(bottom: pw.BorderSide(color: _line, width: 0.5)),
     ),
     child: pw.Row(
@@ -147,7 +147,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
       children: [
         pw.Text(
           layout.businessName,
-          style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
+          style: const pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold),
         ),
         pw.Text(
           '${layout.title}  ${layout.invoiceNumber} (continued)',
@@ -164,11 +164,11 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
       children: [
         pw.Text(
           '${layout.invoiceNumber}  -  ${layout.businessName}',
-          style: pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+          style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
         ),
         pw.Text(
           'Page ${context.pageNumber} of ${context.pagesCount}',
-          style: pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
+          style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700),
         ),
       ],
     ),
@@ -189,7 +189,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
           children: [
             pw.Text(
               layout.businessName,
-              style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
+              style: const pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold),
             ),
             for (final line in layout.businessLines)
               pw.Text(line, style: const pw.TextStyle(fontSize: _body)),
@@ -198,7 +198,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
       ),
       pw.Text(
         layout.title,
-        style: pw.TextStyle(fontSize: 17, fontWeight: pw.FontWeight.bold),
+        style: const pw.TextStyle(fontSize: 17, fontWeight: pw.FontWeight.bold),
       ),
     ],
   );
@@ -223,7 +223,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
                 width: 62,
                 child: pw.Text(
                   field.label,
-                  style: pw.TextStyle(
+                  style: const pw.TextStyle(
                     fontWeight: pw.FontWeight.bold,
                     fontSize: _body,
                   ),
@@ -293,14 +293,14 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
     bool grid = false,
   }) {
     final specs = layout.columnSpecs;
-    final side = pw.BorderSide(color: PdfColors.black, width: 0.5);
+    const side = pw.BorderSide(width: 0.5);
     final border = pw.TableBorder(
       left: grid ? side : pw.BorderSide.none,
       right: grid ? side : pw.BorderSide.none,
       verticalInside: grid ? side : pw.BorderSide.none,
-      bottom: pw.BorderSide(color: _line, width: 0.5),
-      top: pw.BorderSide(color: _line, width: 0.5),
-      horizontalInside: pw.BorderSide(color: _line, width: 0.3),
+      bottom: const pw.BorderSide(color: _line, width: 0.5),
+      top: const pw.BorderSide(color: _line, width: 0.5),
+      horizontalInside: const pw.BorderSide(color: _line, width: 0.3),
     );
     return pw.Table(
       border: border,
@@ -370,7 +370,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
       size: 8,
     );
     return pw.Table(
-      border: pw.TableBorder(
+      border: const pw.TableBorder(
         top: pw.BorderSide(color: _line, width: 0.5),
         bottom: pw.BorderSide(color: _line, width: 0.5),
         horizontalInside: pw.BorderSide(color: _line, width: 0.3),
@@ -383,7 +383,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
       },
       children: [
         pw.TableRow(
-          decoration: pw.BoxDecoration(color: _head),
+          decoration: const pw.BoxDecoration(color: _head),
           children: [
             for (var i = 0; i < table.headers.length; i++)
               cell(table.headers[i], i, bold: true),
@@ -417,7 +417,7 @@ final class PdfInvoiceRenderer implements InvoicePdfRenderer {
               if (layout.taxTable != null) ...[
                 pw.Text(
                   'Tax summary',
-                  style: pw.TextStyle(
+                  style: const pw.TextStyle(
                     fontWeight: pw.FontWeight.bold,
                     fontSize: 9,
                   ),

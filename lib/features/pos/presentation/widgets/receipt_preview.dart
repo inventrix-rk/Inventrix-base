@@ -14,9 +14,9 @@ class ReceiptPreview extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     const size = 13.0;
-    final base = TextStyle(
+    const base = TextStyle(
       fontFamily: 'monospace',
-      fontFamilyFallback: const ['Courier New', 'Courier'],
+      fontFamilyFallback: ['Courier New', 'Courier'],
       fontSize: size,
       height: 1.25,
       color: Colors.black87,

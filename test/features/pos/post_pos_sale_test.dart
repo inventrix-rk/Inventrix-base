@@ -5,8 +5,8 @@ import 'package:inventrix/features/payments/domain/entities/payment_plan.dart';
 import 'package:inventrix/features/pos/domain/services/pos_payment_calculator.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_input.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
-import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/domain/value_objects/discount.dart';
+import 'package:inventrix/shared/domain/value_objects/money.dart';
 
 import '../../support/pos_fixture.dart';
 
@@ -29,7 +29,7 @@ void main() {
   test(
     'a cash sale posts, numbers, takes stock out and records one payment',
     () async {
-      final soap = await f.addPosProduct(selling: '50');
+      final soap = await f.addPosProduct();
       final r = await f.postPos(
         lines: [lineOf(soap.id, '3')],
         plan: cash(15000),
@@ -149,7 +149,7 @@ void main() {
     test(
       'a payment that does not match the total rolls the sale back',
       () async {
-        final soap = await f.addPosProduct(selling: '50');
+        final soap = await f.addPosProduct();
         final r = await f.postPos(
           lines: [lineOf(soap.id, '1')],
           plan: cash(9900),
@@ -160,7 +160,7 @@ void main() {
     );
 
     test('a failing payment write rolls back stock, number and sale', () async {
-      final soap = await f.addPosProduct(selling: '50');
+      final soap = await f.addPosProduct();
       f.payments.insertFailure = const DatabaseFailure('disk full');
       final r = await f.postPos(
         lines: [lineOf(soap.id, '1')],
@@ -181,7 +181,7 @@ void main() {
     test(
       'pay later to the walk-in customer is refused unless allowed',
       () async {
-        final soap = await f.addPosProduct(selling: '50');
+        final soap = await f.addPosProduct();
         final refused = await f.postPos(
           lines: [lineOf(soap.id, '1')],
           plan: PaymentPlan.none,

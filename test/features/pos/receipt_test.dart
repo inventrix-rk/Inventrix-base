@@ -109,7 +109,7 @@ void main() {
   }
 
   group('tax on the receipt', () {
-    final settings = const PosSettings();
+    const settings = PosSettings();
 
     test('IGST sales show IGST and no CGST/SGST', () {
       final doc = composer.compose(

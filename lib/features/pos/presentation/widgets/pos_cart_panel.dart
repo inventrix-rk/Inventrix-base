@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/features/pos/presentation/bloc/pos_cart_cubit.dart';
 import 'package:inventrix/features/pos/presentation/widgets/pos_format.dart';
@@ -342,7 +341,7 @@ class _LineEditFormState extends State<_LineEditForm> {
 
   @override
   Widget build(BuildContext context) {
-    final keyboard = const TextInputType.numberWithOptions(decimal: true);
+    const keyboard = TextInputType.numberWithOptions(decimal: true);
     return Padding(
       padding: EdgeInsets.only(
         bottom: MediaQuery.of(context).viewInsets.bottom,

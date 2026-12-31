@@ -105,9 +105,8 @@ class _ExtraUnique {
   const _ExtraUnique(
     this.table,
     this.columns, {
-    this.lowerCase = false,
+    required this.label, this.lowerCase = false,
     this.onlyWhereNull,
-    required this.label,
   });
 
   final String table;
@@ -378,7 +377,7 @@ final class PackageValidator {
           decoded[s]!,
           uk,
           inDb,
-          '${uk.map((c) => d.column(c)!.header).join(' + ')}',
+          uk.map((c) => d.column(c)!.header).join(' + '),
         );
       }
       for (final x in _extraUniques.where((x) => x.table == s.table)) {
@@ -604,7 +603,7 @@ final class PackageValidator {
   }
 
   static String _norm(String s) =>
-      s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+      s.toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '');
 
   // --------------------------------------------------------------- rows
 

@@ -25,8 +25,8 @@ void main() {
   const base = '/more/purchases';
 
   setUp(() async {
-    wiring = TestWiring();
-    wiring.addUnit();
+    wiring = TestWiring()
+    ..addUnit();
     supplierId = (await wiring.locator<CreateSupplier>()(
       const PartyDraft(name: 'Asha Traders'),
     )).valueOrNull!.id;

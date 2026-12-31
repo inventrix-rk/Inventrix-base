@@ -59,8 +59,8 @@ class DataCenterCubit extends Cubit<DataCenterState> {
   /// Loads the newest imports and exports.
   Future<void> load() async {
     emit(const DataCenterState());
-    final imports = await _history(HistoryKind.import, limit: 100);
-    final exports = await _history(HistoryKind.export, limit: 100);
+    final imports = await _history(HistoryKind.import);
+    final exports = await _history(HistoryKind.export);
     final i = imports.valueOrNull;
     final e = exports.valueOrNull;
     if (i == null || e == null) {

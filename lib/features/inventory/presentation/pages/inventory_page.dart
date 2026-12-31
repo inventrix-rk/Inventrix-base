@@ -11,8 +11,8 @@ import 'package:inventrix/features/inventory/presentation/bloc/inventory_event.d
 import 'package:inventrix/features/inventory/presentation/bloc/inventory_state.dart';
 import 'package:inventrix/features/inventory/presentation/widgets/stock_status_chip.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
-import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/shared/presentation/widgets/app_adaptive_table.dart';
+import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Current stock for every product, with valuation and low/out filters.

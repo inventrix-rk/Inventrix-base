@@ -5,38 +5,26 @@ import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/database/drift_transaction_runner.dart';
 import 'package:inventrix/core/errors/failure.dart';
-import 'package:inventrix/features/categories/domain/usecases/archive_category.dart';
-import 'package:inventrix/features/categories/domain/usecases/restore_category.dart';
-import 'package:inventrix/features/credit/data/repositories/drift_credit_repository.dart';
-import 'package:inventrix/features/credit/domain/usecases/set_credit_limit.dart';
-import 'package:inventrix/features/customers/domain/usecases/archive_customer.dart';
-import 'package:inventrix/features/customers/domain/usecases/restore_customer.dart';
-import 'package:inventrix/features/data_exchange/data/adapters/classification_adapter.dart';
-import 'package:inventrix/features/data_exchange/data/adapters/payment_method_adapter.dart';
-import 'package:inventrix/features/data_exchange/data/adapters/sql_export_adapter.dart';
-import 'package:inventrix/features/payments/data/repositories/drift_payment_method_repository.dart';
-import 'package:inventrix/features/payments/domain/entities/party_type.dart';
-import 'package:inventrix/features/payments/domain/services/party_directory.dart';
-import 'package:inventrix/features/payments/domain/usecases/manage_payment_methods.dart';
-import 'package:inventrix/features/product_classification/data/repositories/drift_product_classification_repository.dart';
-import 'package:inventrix/features/product_classification/domain/usecases/classification_use_cases.dart';
-import 'package:inventrix/features/products/domain/usecases/archive_product.dart';
-import 'package:inventrix/features/products/domain/usecases/archive_unit.dart';
-import 'package:inventrix/features/products/domain/usecases/restore_product.dart';
-import 'package:inventrix/features/products/domain/usecases/restore_unit.dart';
-import 'package:inventrix/features/suppliers/domain/usecases/archive_supplier.dart';
-import 'package:inventrix/features/suppliers/domain/usecases/restore_supplier.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/features/categories/domain/entities/category.dart';
+import 'package:inventrix/features/categories/domain/usecases/archive_category.dart';
 import 'package:inventrix/features/categories/domain/usecases/create_category.dart';
+import 'package:inventrix/features/categories/domain/usecases/restore_category.dart';
 import 'package:inventrix/features/categories/domain/usecases/update_category.dart';
+import 'package:inventrix/features/credit/data/repositories/drift_credit_repository.dart';
+import 'package:inventrix/features/credit/domain/usecases/set_credit_limit.dart';
 import 'package:inventrix/features/customers/data/repositories/drift_customer_repository.dart';
 import 'package:inventrix/features/customers/domain/entities/customer.dart';
+import 'package:inventrix/features/customers/domain/usecases/archive_customer.dart';
 import 'package:inventrix/features/customers/domain/usecases/create_customer.dart';
+import 'package:inventrix/features/customers/domain/usecases/restore_customer.dart';
 import 'package:inventrix/features/customers/domain/usecases/update_customer.dart';
 import 'package:inventrix/features/data_exchange/data/adapters/category_adapter.dart';
+import 'package:inventrix/features/data_exchange/data/adapters/classification_adapter.dart';
 import 'package:inventrix/features/data_exchange/data/adapters/party_adapter.dart';
+import 'package:inventrix/features/data_exchange/data/adapters/payment_method_adapter.dart';
 import 'package:inventrix/features/data_exchange/data/adapters/product_adapter.dart';
+import 'package:inventrix/features/data_exchange/data/adapters/sql_export_adapter.dart';
 import 'package:inventrix/features/data_exchange/data/adapters/unit_adapter.dart';
 import 'package:inventrix/features/data_exchange/data/repositories/drift_data_exchange_history_repository.dart';
 import 'package:inventrix/features/data_exchange/data/services/archive_spreadsheet_codec.dart';
@@ -51,14 +39,26 @@ import 'package:inventrix/features/data_exchange/domain/usecases/commit_import.d
 import 'package:inventrix/features/data_exchange/domain/usecases/export_data.dart';
 import 'package:inventrix/features/data_exchange/domain/usecases/load_import_file.dart';
 import 'package:inventrix/features/data_exchange/domain/usecases/plan_import.dart';
+import 'package:inventrix/features/payments/data/repositories/drift_payment_method_repository.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
+import 'package:inventrix/features/payments/domain/services/party_directory.dart';
+import 'package:inventrix/features/payments/domain/usecases/manage_payment_methods.dart';
+import 'package:inventrix/features/product_classification/data/repositories/drift_product_classification_repository.dart';
+import 'package:inventrix/features/product_classification/domain/usecases/classification_use_cases.dart';
 import 'package:inventrix/features/products/domain/entities/product_filter.dart';
 import 'package:inventrix/features/products/domain/services/product_validator.dart';
+import 'package:inventrix/features/products/domain/usecases/archive_product.dart';
+import 'package:inventrix/features/products/domain/usecases/archive_unit.dart';
 import 'package:inventrix/features/products/domain/usecases/create_product.dart';
 import 'package:inventrix/features/products/domain/usecases/create_unit.dart';
+import 'package:inventrix/features/products/domain/usecases/restore_product.dart';
+import 'package:inventrix/features/products/domain/usecases/restore_unit.dart';
 import 'package:inventrix/features/products/domain/usecases/update_product.dart';
 import 'package:inventrix/features/products/domain/usecases/update_unit.dart';
 import 'package:inventrix/features/suppliers/data/repositories/drift_supplier_repository.dart';
+import 'package:inventrix/features/suppliers/domain/usecases/archive_supplier.dart';
 import 'package:inventrix/features/suppliers/domain/usecases/create_supplier.dart';
+import 'package:inventrix/features/suppliers/domain/usecases/restore_supplier.dart';
 import 'package:inventrix/features/suppliers/domain/usecases/update_supplier.dart';
 import 'package:inventrix/shared/data/drift_audit_log_repository.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
@@ -319,9 +319,6 @@ void main() {
     await h.categories.create(category(id: 'c2', name: 'Fruits'));
     await h.products.create(
       product(
-        id: 'p1',
-        sku: 'SKU-1',
-        name: 'Hammer',
         categoryId: 'c1',
         barcode: '1234567890',
       ),

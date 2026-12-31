@@ -55,8 +55,8 @@ void main() {
       bloc.add(const ReturnsKindChanged(InvoiceKind.purchase));
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(bloc.state.items.single.number, 'PRN-000001');
-      bloc.add(const ReturnsKindChanged(null));
-      bloc.add(const ReturnsSearchChanged('srn'));
+      bloc..add(const ReturnsKindChanged(null))
+      ..add(const ReturnsSearchChanged('srn'));
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(bloc.state.items.single.number, 'SRN-000001');
       await bloc.close();
@@ -149,8 +149,8 @@ void main() {
       final cubit = form();
       await cubit.load(invoiceId: sale.id);
       final id = sale.lines.first.id;
-      cubit.setQuantity(id, '5');
-      cubit.setReason('x');
+      cubit..setQuantity(id, '5')
+      ..setReason('x');
       await cubit.submit();
       expect(cubit.state.fieldErrors.keys, contains('line:$id'));
       await cubit.close();

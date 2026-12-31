@@ -5,9 +5,9 @@ import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/features/customers/presentation/bloc/customer_form_cubit.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_form_state.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
+import 'package:inventrix/shared/presentation/widgets/app_shortcut.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/shared/presentation/widgets/party_form_fields.dart';
-import 'package:inventrix/shared/presentation/widgets/app_shortcut.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Create/edit customer form. Pops with `true` after a successful save.
