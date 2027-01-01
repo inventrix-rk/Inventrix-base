@@ -368,7 +368,7 @@ jobs:
       - name: Build Windows installer
         shell: pwsh
         run: |
-          $issPath = "installer\Inventrix.iss"
+          $issPath = "installer\inventrix-base-windows.iss"
           $sourceDir = (Resolve-Path "build\windows\x64\runner\Release").Path
           $outputDir = (Resolve-Path "dist").Path
 
@@ -379,7 +379,7 @@ jobs:
           }
 
           if (!(Test-Path $issPath)) {
-            throw "Inventrix.iss not found."
+            throw "inventrix-base-windows.iss not found."
           }
 
           & $iscc `
