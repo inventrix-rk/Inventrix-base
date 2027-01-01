@@ -577,3 +577,23 @@ CREATE TABLE IF NOT EXISTS data_exchange_history (
   'CREATE INDEX IF NOT EXISTS idx_data_exchange_history_kind_finished '
       'ON data_exchange_history (kind, finished_at)',
 ];
+
+/// Schema 18: the notification centre. Kept on this device only.
+const List<String> kSchemaExtraStatementsV18 = [
+  '''
+CREATE TABLE IF NOT EXISTS app_notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  category TEXT NOT NULL,
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  is_read INTEGER NOT NULL DEFAULT 0 CHECK (is_read IN (0, 1)),
+  cleared INTEGER NOT NULL DEFAULT 0 CHECK (cleared IN (0, 1)),
+  dedupe_key TEXT NOT NULL UNIQUE,
+  related_id TEXT,
+  route TEXT,
+  expires_at INTEGER
+)''',
+  'CREATE INDEX IF NOT EXISTS idx_app_notifications_created '
+      'ON app_notifications (cleared, created_at)',
+];

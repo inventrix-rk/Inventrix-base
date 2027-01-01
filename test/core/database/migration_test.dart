@@ -690,4 +690,23 @@ void main() {
       await db.close();
     },
   );
+
+  test('upgrading 17 -> 18 adds the notification centre, keeps data', () async {
+    var db = AppDatabase(NativeDatabase(file));
+    await db.initialize();
+    await insertCustomer(db, 'c1');
+    await db.customStatement('DROP TABLE app_notifications');
+    await db.customStatement('PRAGMA user_version = 17');
+    await db.close();
+
+    db = AppDatabase(NativeDatabase(file));
+    await db.initialize();
+    final customers = await db
+        .customSelect('SELECT COUNT(*) AS n FROM customers')
+        .getSingle();
+    expect(customers.read<int>('n'), greaterThan(0));
+    expect(await count(db, 'app_notifications'), 0);
+    expect(await db.integrityCheck(), ['ok']);
+    await db.close();
+  });
 }

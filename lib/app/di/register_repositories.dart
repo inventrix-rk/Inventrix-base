@@ -1,3 +1,5 @@
+import 'package:inventrix/features/notifications/domain/notification_center.dart';
+import 'package:inventrix/features/notifications/domain/notifying_repositories.dart';
 import 'package:get_it/get_it.dart';
 import 'package:inventrix/core/database/app_database.dart';
 import 'package:inventrix/core/services/clock.dart';
@@ -92,9 +94,15 @@ void registerRepositories(GetIt locator) {
     ..registerLazySingleton<SettingsRepository>(
       () => DriftSettingsRepository(locator<AppDatabase>()),
     )
-    ..registerLazySingleton<PreferencesRepository>(
-      () => DriftPreferencesRepository(locator<AppDatabase>()),
-    )
+    ..registerLazySingleton<PreferencesRepository>(() {
+      final preferences = DriftPreferencesRepository(locator<AppDatabase>());
+      return locator.isRegistered<NotificationCenter>()
+          ? NotifyingPreferences(
+              preferences,
+              () => locator<NotificationCenter>(),
+            )
+          : preferences;
+    })
     ..registerLazySingleton<BusinessProfileRepository>(
       () => DriftBusinessProfileRepository(
         locator<AppDatabase>(),

@@ -69,11 +69,13 @@ jobs:
             exit 1
           fi
 
+      # A release without this can never find its own updates.
       - name: Check Firebase configuration
         shell: bash
         run: |
           if grep -q NOT-CONFIGURED lib/firebase_options.dart; then
-            echo "::warning::lib/firebase_options.dart is the placeholder. This build will not check for updates."
+            echo "::error::Release refused. lib/firebase_options.dart is the placeholder. Run flutterfire configure and commit the file."
+            exit 1
           fi
 
       - name: Set up release signing
@@ -202,6 +204,8 @@ jobs:
           }
 
           "VERSION=$version" >> $env:GITHUB_ENV
+          # Windows file versions must be numbers only: 1.2.0-beta.1 -> 1.2.0.
+          "NUMERIC_VERSION=$($version.Split('-')[0])" >> $env:GITHUB_ENV
           "name=$version" >> $env:GITHUB_OUTPUT
           
           Write-Host "Building Inventrix version $version"
@@ -220,8 +224,12 @@ jobs:
           flutter build windows `
             --release `
             --no-pub `
-            --dart-define=INVENTRIX_PUBLIC_KEYS=$env:INVENTRIX_PUBLIC_KEYS `
-            --dart-define=APP_VERSION=$env:VERSION
+            --dart-define=INVENTRIX_PUBLIC_KEYS="$env:INVENTRIX_PUBLIC_KEYS" `
+            --build-name="$env:NUMERIC_VERSION" `
+            --build-number="${{ github.run_number }}" `
+            --dart-define=INVENTRIX_VERSION="$env:VERSION" `
+            --dart-define=INVENTRIX_BUILD="${{ github.run_number }}" `
+            --dart-define=INVENTRIX_CHANNEL="${{ contains(github.ref_name, '-') && 'beta' || 'stable' }}"
 
           if ($LASTEXITCODE -ne 0) {
             throw "Flutter Windows build failed."
@@ -231,6 +239,24 @@ jobs:
 
           if (!(Test-Path $exe)) {
             throw "Inventrix executable was not generated."
+          }
+
+      # A PC without Visual Studio may not have these; ship them beside the app.
+      - name: Add the Visual C++ runtime
+        shell: pwsh
+        run: |
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vsPath = & $vswhere -latest -products '*' -property installationPath
+          $release = "build\windows\x64\runner\Release"
+
+          foreach ($name in "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
+            $dll = Get-ChildItem "$vsPath\VC\Redist\MSVC\*\x64\Microsoft.VC*.CRT\$name" |
+              Sort-Object FullName -Descending |
+              Select-Object -First 1
+            if (!$dll) {
+              throw "$name was not found in the Visual Studio redistributables."
+            }
+            Copy-Item $dll.FullName $release -Force
           }
 
       - name: Import Windows signing certificate
@@ -432,6 +458,10 @@ jobs:
 
           if ($signature.SignerCertificate.Thumbprint -ne $env:CERT_THUMBPRINT) {
             throw "Unexpected installer signing certificate."
+          }
+
+          if ($signature.Status -notin @("Valid", "NotTrusted", "UnknownError")) {
+            throw "Unexpected Authenticode status: $($signature.Status)"
           }
 
           Write-Host "Installer signing identity confirmed."

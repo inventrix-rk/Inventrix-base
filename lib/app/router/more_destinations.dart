@@ -129,6 +129,15 @@ const List<MoreDestination> moreDestinations = [
     subtitle: 'Sales, stock and profit',
   ),
   MoreDestination(
+    name: RouteNames.notifications,
+    path: RoutePaths.notifications,
+    title: 'Notifications',
+    icon: Icons.notifications_outlined,
+    phase: 10,
+    group: MoreGroup.system,
+    subtitle: 'Reminders and device alerts',
+  ),
+  MoreDestination(
     name: RouteNames.backup,
     path: RoutePaths.backup,
     title: 'Backup',

@@ -1,5 +1,5 @@
-/// Tables that stay writable without a full licence: preferences and the
-/// records that exporting and backing up produce.
+/// Tables that stay writable without a full licence: preferences, the records
+/// that exporting and backing up produce, and notifications.
 const Set<String> alwaysWritableTables = {
   'app_settings',
   'audit_events',
@@ -7,6 +7,7 @@ const Set<String> alwaysWritableTables = {
   'audit_logs',
   'audit_export_history',
   'backup_history',
+  'app_notifications',
 };
 
 final RegExp _write = RegExp(

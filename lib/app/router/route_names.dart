@@ -19,6 +19,12 @@ abstract final class RouteNames {
   static const String backup = 'backup';
   static const String license = 'license';
 
+  /// Notification centre.
+  static const String notifications = 'notifications';
+
+  /// Notification settings.
+  static const String notificationSettings = 'notificationSettings';
+
   /// Available update.
   static const String update = 'update';
   static const String data = 'data';

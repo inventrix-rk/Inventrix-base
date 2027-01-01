@@ -1,5 +1,20 @@
 # Signing the Windows app
 
+## Current setup: self-signed, in the release workflow
+`release.yml` signs `inventrix.exe` and the installer with the certificate in
+the `WINDOWS_SIGNING_PFX_BASE64` and `WINDOWS_SIGNING_PASSWORD` secrets, then
+publishes `Inventrix-vX-Windows.zip` (used by in-app updates) and
+`Inventrix-Setup-vX.exe` (first installation, from the website).
+
+- Run `release-job` on the ZIP exactly as published; do not re-sign it.
+- Customers still see "unknown publisher" and SmartScreen warnings.
+- Keep the same certificate, and an offline backup of it.
+- The installer puts the app in Program Files, so an in-app update asks for
+  administrator approval. The version shown in Windows "Installed apps" stays
+  that of the installer last run.
+
+The sections below are for later, when a certificate is bought.
+
 Without a certificate the app works and updates are still protected by the
 signed SHA-256, but Windows shows "unknown publisher" and SmartScreen warnings,
 and Smart App Control may block it.

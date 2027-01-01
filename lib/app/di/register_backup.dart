@@ -1,3 +1,5 @@
+import 'package:inventrix/features/notifications/domain/notification_center.dart';
+import 'package:inventrix/features/notifications/domain/notifying_repositories.dart';
 import 'package:get_it/get_it.dart';
 import 'package:inventrix/app/runtime/unavailable_app_runtime.dart';
 import 'package:inventrix/core/constants/app_constants.dart';
@@ -57,9 +59,15 @@ void registerBackup(
     ..registerLazySingleton<AppRuntime>(
       () => runtime ?? const UnavailableAppRuntime(),
     )
-    ..registerLazySingleton<BackupHistoryRepository>(
-      () => DriftBackupHistoryRepository(locator<AppDatabase>()),
-    )
+    ..registerLazySingleton<BackupHistoryRepository>(() {
+      final history = DriftBackupHistoryRepository(locator<AppDatabase>());
+      return locator.isRegistered<NotificationCenter>()
+          ? NotifyingBackupHistory(
+              history,
+              () => locator<NotificationCenter>(),
+            )
+          : history;
+    })
     ..registerLazySingleton<BackupLocations>(
       () => AppStorageLocations(
         documents: getApplicationDocumentsDirectory,

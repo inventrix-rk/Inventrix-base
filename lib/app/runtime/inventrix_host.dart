@@ -31,6 +31,23 @@ class _InventrixHostState extends State<InventrixHost> {
   StreamSubscription<UpdateViewState>? _installs;
   bool _installReported = false;
 
+  int? _syncedGeneration;
+
+  /// Brings reminders up to date after a start or restore. Later changes of
+  /// licence, updates and backups are picked up by the centre itself.
+  void _startNotifications() {
+    final runtime = widget.runtime;
+    final center = runtime.notifications;
+    if (center == null || _syncedGeneration == runtime.generation) {
+      return;
+    }
+    _syncedGeneration = runtime.generation;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await center.sync();
+      await center.askPermissionOnce();
+    });
+  }
+
   /// Says once how an installation from before the restart ended.
   void _showInstallResult(UpdateViewState? state) {
     final text = state?.notice;
@@ -39,6 +56,13 @@ class _InventrixHostState extends State<InventrixHost> {
       return;
     }
     _installReported = true;
+    unawaited(
+      widget.runtime.notifications?.recordSystem(
+        key: 'install:${AppConstants.buildNumber}:$text',
+        title: 'App update',
+        message: text,
+      ),
+    );
     messenger.showSnackBar(
       SnackBar(content: Text(text), duration: const Duration(seconds: 10)),
     );
@@ -114,6 +138,7 @@ class _InventrixHostState extends State<InventrixHost> {
         switch (runtime.phase) {
           case RuntimePhase.running:
             _showPendingNotice();
+            _startNotifications();
             return InventrixApp(
               key: ValueKey(runtime.generation),
               router: runtime.router!,

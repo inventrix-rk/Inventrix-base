@@ -12,6 +12,10 @@ import 'package:inventrix/app/shell/coming_soon_page.dart';
 import 'package:inventrix/app/shell/more_page.dart';
 import 'package:inventrix/app/shell/not_found_page.dart';
 import 'package:inventrix/core/services/clock.dart';
+import 'package:inventrix/features/notifications/presentation/bloc/notifications_cubit.dart';
+import 'package:inventrix/features/notifications/presentation/pages/notification_settings_page.dart';
+import 'package:inventrix/features/notifications/presentation/pages/notifications_page.dart';
+import 'package:inventrix/features/notifications/presentation/widgets/notification_bell.dart';
 import 'package:inventrix/features/audit/presentation/bloc/audit_center_cubit.dart';
 import 'package:inventrix/features/audit/presentation/bloc/audit_event_cubit.dart';
 import 'package:inventrix/features/audit/presentation/bloc/audit_integrity_cubit.dart';
@@ -185,6 +189,7 @@ abstract final class AppRouter {
     RouteNames.tax,
     RouteNames.license,
     RouteNames.settings,
+    RouteNames.notifications,
   };
 
   /// Company details are mandatory: until a business profile exists, every
@@ -238,7 +243,8 @@ abstract final class AppRouter {
               path == RoutePaths.license ||
               path == RoutePaths.backup ||
               path == RoutePaths.data ||
-              path.startsWith('${RoutePaths.data}/');
+              path.startsWith('${RoutePaths.data}/') ||
+              path.startsWith(RoutePaths.notifications);
           return open ? null : RoutePaths.update;
         }
         final access = di.isRegistered<LicenseService>()
@@ -250,7 +256,8 @@ abstract final class AppRouter {
               path == RoutePaths.update ||
               path == RoutePaths.backup ||
               path == RoutePaths.data ||
-              path.startsWith('${RoutePaths.data}/');
+              path.startsWith('${RoutePaths.data}/') ||
+              path.startsWith(RoutePaths.notifications);
           if (exit) {
             return null;
           }
@@ -334,7 +341,12 @@ abstract final class AppRouter {
                         create: (_) => di<CreditExposureCubit>()..load(),
                       ),
                     ],
-                    child: const DashboardPage(),
+                    child: DashboardPage(
+                      extraActions: [
+                        if (di.isRegistered<NotificationsCubit>())
+                          NotificationBell(cubit: di<NotificationsCubit>()),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -572,6 +584,30 @@ abstract final class AppRouter {
                             phase: destination.phase,
                           ),
                         ),
+                    GoRoute(
+                      path: 'notifications',
+                      name: RouteNames.notifications,
+                      builder: (context, state) =>
+                          di.isRegistered<NotificationsCubit>()
+                          ? NotificationsPage(cubit: di<NotificationsCubit>())
+                          : const NotFoundPage(
+                              location: RoutePaths.notifications,
+                            ),
+                      routes: [
+                        GoRoute(
+                          path: 'settings',
+                          name: RouteNames.notificationSettings,
+                          builder: (context, state) =>
+                              di.isRegistered<NotificationsCubit>()
+                              ? NotificationSettingsPage(
+                                  cubit: di<NotificationsCubit>(),
+                                )
+                              : const NotFoundPage(
+                                  location: RoutePaths.notificationSettings,
+                                ),
+                        ),
+                      ],
+                    ),
                     GoRoute(
                       path: 'update',
                       name: RouteNames.update,

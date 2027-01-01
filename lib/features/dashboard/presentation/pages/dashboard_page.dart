@@ -26,7 +26,10 @@ import 'package:material_ui/material_ui.dart';
 /// latest documents. Provide a [DashboardBloc] above it.
 class DashboardPage extends StatelessWidget {
   /// Creates the page.
-  const DashboardPage({super.key});
+  const DashboardPage({this.extraActions = const [], super.key});
+
+  /// Further app bar buttons, such as the notification bell.
+  final List<Widget> extraActions;
 
   @override
   Widget build(BuildContext context) {
@@ -47,6 +50,7 @@ class DashboardPage extends StatelessWidget {
                   icon: Icons.refresh,
                   onPressed: () => bloc.add(const DashboardRefreshed()),
                 ),
+                ...extraActions,
               ],
             ),
             body: _body(context, state, bloc),

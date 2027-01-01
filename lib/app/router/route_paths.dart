@@ -23,6 +23,10 @@ abstract final class RoutePaths {
   static const String backup = '/more/backup';
   static const String license = '/more/license';
 
+  /// Notification centre and its settings.
+  static const String notifications = '/more/notifications';
+  static const String notificationSettings = '/more/notifications/settings';
+
   /// Available update; also shown while one is required.
   static const String update = '/more/update';
 

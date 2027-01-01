@@ -16,9 +16,9 @@ void main() {
   tearDown(() async => db.close());
 
   group('initialization', () {
-    test('uses schema version 9', () {
-      expect(db.schemaVersion, 9);
-      expect(AppDatabase.currentSchemaVersion, 9);
+    test('uses schema version 18', () {
+      expect(db.schemaVersion, 18);
+      expect(AppDatabase.currentSchemaVersion, 18);
     });
 
     test('enables foreign key enforcement', () async {

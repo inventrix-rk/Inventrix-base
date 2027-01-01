@@ -57,7 +57,7 @@ class AppDatabase extends _$AppDatabase {
 
   /// Current schema version. Increment with every schema change and add a
   /// migration step plus a migration test.
-  static const int currentSchemaVersion = 17;
+  static const int currentSchemaVersion = 18;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -231,6 +231,11 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 17) {
         for (final statement in kSchemaExtraStatementsV17) {
+          await customStatement(statement);
+        }
+      }
+      if (from < 18) {
+        for (final statement in kSchemaExtraStatementsV18) {
           await customStatement(statement);
         }
       }

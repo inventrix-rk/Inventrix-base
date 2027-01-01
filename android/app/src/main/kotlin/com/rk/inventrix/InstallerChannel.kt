@@ -35,6 +35,16 @@ class InstallerChannel(private val context: Context) : MethodChannel.MethodCallH
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
+            "freeBytes" -> {
+                val path = call.argument<String>("path")
+                if (path == null) {
+                    result.success(null)
+                } else {
+                    result.success(
+                        runCatching { android.os.StatFs(path).availableBytes }.getOrNull(),
+                    )
+                }
+            }
             "canInstall" -> result.success(canInstall())
             "openSettings" -> openSettings(result)
             "install" -> {

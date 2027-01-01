@@ -18,6 +18,8 @@ import 'package:inventrix/features/backup/domain/repositories/app_runtime.dart';
 import 'package:inventrix/features/backup/domain/usecases/recover_restore.dart';
 import 'package:inventrix/features/customers/domain/usecases/ensure_walk_in_customer.dart';
 import 'package:inventrix/features/licensing/domain/services/license_service.dart';
+import 'package:inventrix/features/notifications/domain/notification_center.dart';
+import 'package:inventrix/features/notifications/domain/notification_ports.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:inventrix/features/updates/domain/update_service.dart';
 import 'package:inventrix/features/updates/presentation/bloc/update_cubit.dart';
@@ -53,6 +55,7 @@ final class InventrixRuntime extends ChangeNotifier implements AppRuntime {
     this.license,
     this.updates,
     this.updateScreen,
+    this.notifier,
   }) : _locator = locator ?? getIt,
        _openDatabase = openDatabase ?? _openSecureDatabase;
 
@@ -65,6 +68,28 @@ final class InventrixRuntime extends ChangeNotifier implements AppRuntime {
 
   /// Controller of the update screen; set before [start].
   UpdateCubit? updateScreen;
+
+  /// Device notifications; set before [start]. `null` disables the centre.
+  final LocalNotifier? notifier;
+
+  /// The notification centre of the running app.
+  NotificationCenter? get notifications =>
+      _phase == RuntimePhase.running &&
+          _locator.isRegistered<NotificationCenter>()
+      ? _locator<NotificationCenter>()
+      : null;
+
+  String? _pendingRoute;
+
+  /// Opens a screen from a tapped notification, now or once the app runs.
+  void openRoute(String route) {
+    final router = _router;
+    if (router == null) {
+      _pendingRoute = route;
+    } else {
+      router.go(route);
+    }
+  }
 
   final GetIt _locator;
   final Future<DatabaseOpening> Function() _openDatabase;
@@ -136,6 +161,7 @@ final class InventrixRuntime extends ChangeNotifier implements AppRuntime {
         license: license,
         updates: updates,
         updateScreen: updateScreen,
+        notifier: notifier,
       );
       try {
         await _locator<AppDatabase>().initialize();
@@ -182,6 +208,11 @@ final class InventrixRuntime extends ChangeNotifier implements AppRuntime {
       _router = _locator<GoRouter>();
       _generation++;
       _phase = RuntimePhase.running;
+      final route = _pendingRoute;
+      if (route != null) {
+        _pendingRoute = null;
+        _router!.go(route);
+      }
       notifyListeners();
     } on DatabaseSecurityException catch (error) {
       _failureMessage = error.message;

@@ -8,6 +8,7 @@ import 'package:inventrix/app/runtime/inventrix_host.dart';
 import 'package:inventrix/app/runtime/inventrix_runtime.dart';
 import 'package:inventrix/app/runtime/startup_failure_app.dart';
 import 'package:inventrix/core/logging/app_logger.dart';
+import 'package:inventrix/features/notifications/data/plugin_local_notifier.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -43,10 +44,15 @@ Future<void> bootstrap() async {
         exit(0);
       },
     );
+    // Reminders belong to licensed platforms; nothing is pushed.
+    final notifier = license == null
+        ? null
+        : PluginLocalNotifier(onOpen: (route) => runtime?.openRoute(route));
     runtime = InventrixRuntime(
       license: license,
       updates: updates?.service,
       updateScreen: updates?.screen,
+      notifier: notifier,
     );
     if (license != null) {
       // Keep the status and the last-seen time current while running.
@@ -61,6 +67,12 @@ Future<void> bootstrap() async {
     // After the app is on screen: nothing local depends on this.
     unawaited(updates?.screen.reportPreviousInstall());
     unawaited(updates?.service.refresh());
+    // Also follows a notification that started the app.
+    unawaited(
+      notifier?.initialize().catchError(
+        (Object error) => log.warning('Notifications unavailable', error),
+      ),
+    );
   } on Object catch (error, stackTrace) {
     log.severe('Startup failed', error, stackTrace);
     runApp(StartupFailureApp(message: runtime?.failureMessage));
