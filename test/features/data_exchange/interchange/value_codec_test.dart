@@ -15,9 +15,8 @@ const _ts = ColumnDef('ts', ColumnKind.timestamp, nullable: true);
 Object? rt(ColumnDef c, Object? v, {int scale = 2}) {
   final cell = ValueCodec.encode(c, v, moneyScale: scale);
   final back = ValueCodec.decode(c, cell.text, moneyScale: scale);
-  if (!back.isOk) {
+  if (!back.isOk)
     throw StateError('decode failed: ${back.error} for "${cell.text}"');
-  }
   return back.value;
 }
 
@@ -145,7 +144,7 @@ void main() {
 
   group('dates', () {
     test('midnight writes a plain date, otherwise a timestamp', () {
-      final d = DateTime.utc(2026, 4).millisecondsSinceEpoch;
+      final d = DateTime.utc(2026, 4, 1).millisecondsSinceEpoch;
       expect(ValueCodec.encode(_date, d).text, equals('2026-04-01'));
       expect(rt(_date, d), equals(d));
       final odd = d + 3600000;

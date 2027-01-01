@@ -2,13 +2,14 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
-import 'package:inventrix/core/utils/decimal_text.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_check.dart';
 import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
+import 'package:inventrix/shared/domain/value_objects/money.dart';
+import 'package:inventrix/core/utils/decimal_text.dart';
 import 'package:inventrix/features/customers/domain/entities/customer.dart';
 import 'package:inventrix/features/customers/domain/repositories/customer_repository.dart';
 import 'package:inventrix/features/customers/domain/usecases/ensure_walk_in_customer.dart';
-import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/products/domain/entities/product.dart';
 import 'package:inventrix/features/products/domain/entities/product_filter.dart';
 import 'package:inventrix/features/products/domain/entities/unit_of_measure.dart';
@@ -25,7 +26,6 @@ import 'package:inventrix/features/sales/domain/usecases/save_sales_draft.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
 import 'package:inventrix/shared/domain/value_objects/currency_config.dart';
 import 'package:inventrix/shared/domain/value_objects/discount.dart';
-import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 
 /// State of the sale form.

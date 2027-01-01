@@ -15,6 +15,8 @@ import 'package:inventrix/core/database/database_session.dart';
 import 'package:inventrix/features/backup/domain/repositories/app_runtime.dart';
 import 'package:inventrix/features/licensing/domain/services/license_service.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dart';
+import 'package:inventrix/features/updates/domain/update_service.dart';
+import 'package:inventrix/features/updates/presentation/bloc/update_cubit.dart';
 
 /// Global service locator.
 final GetIt getIt = GetIt.instance;
@@ -30,14 +32,17 @@ Future<void> configureDependencies({
   DatabaseSession? session,
   AppRuntime? runtime,
   LicenseService? license,
+  UpdateService? updates,
+  UpdateCubit? updateScreen,
 }) async {
   final target = locator ?? getIt;
-  registerCore(
-    target,
-    database: database,
-    session: session,
-    license: license,
-  );
+  registerCore(target, database: database, session: session, license: license);
+  if (updates != null) {
+    target.registerSingleton<UpdateService>(updates);
+  }
+  if (updateScreen != null) {
+    target.registerSingleton<UpdateCubit>(updateScreen);
+  }
   registerRepositories(target);
   registerUseCases(target);
   registerBlocs(target);

@@ -253,6 +253,7 @@ class DataImportCubit extends Cubit<DataImportState> {
         step: ImportStep.dataset,
         file: file,
         datasetId: _suggest(file.sheets.first),
+        mapping: const ColumnMapping({}),
       ),
     );
     _autoMap();

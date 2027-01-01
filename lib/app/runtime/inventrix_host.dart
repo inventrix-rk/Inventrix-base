@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:inventrix/app/app.dart';
+import 'package:inventrix/app/router/route_paths.dart';
 import 'package:inventrix/app/runtime/inventrix_runtime.dart';
 import 'package:inventrix/app/runtime/startup_failure_app.dart';
 import 'package:inventrix/app/theme/app_theme.dart';
 import 'package:inventrix/core/constants/app_constants.dart';
+import 'package:inventrix/features/updates/presentation/bloc/update_cubit.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Root widget: shows the app, a neutral "working" screen while a restore
@@ -21,6 +25,70 @@ class InventrixHost extends StatefulWidget {
 class _InventrixHostState extends State<InventrixHost> {
   final GlobalKey<ScaffoldMessengerState> _messenger =
       GlobalKey<ScaffoldMessengerState>();
+
+  StreamSubscription<void>? _updates;
+
+  StreamSubscription<UpdateViewState>? _installs;
+  bool _installReported = false;
+
+  /// Says once how an installation from before the restart ended.
+  void _showInstallResult(UpdateViewState? state) {
+    final text = state?.notice;
+    final messenger = _messenger.currentState;
+    if (text == null || messenger == null || _installReported) {
+      return;
+    }
+    _installReported = true;
+    messenger.showSnackBar(
+      SnackBar(content: Text(text), duration: const Duration(seconds: 10)),
+    );
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final screen = widget.runtime.updateScreen;
+    _installs = screen?.stream.listen(_showInstallResult);
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _showInstallResult(screen?.state),
+    );
+    _updates = widget.runtime.updates?.changes.listen(
+      (_) => unawaited(_announceUpdate()),
+    );
+  }
+
+  @override
+  void dispose() {
+    unawaited(_updates?.cancel());
+    unawaited(_installs?.cancel());
+    super.dispose();
+  }
+
+  /// Mentions a newly available release once. Installing is always the
+  /// user's choice.
+  Future<void> _announceUpdate() async {
+    if (widget.runtime.phase != RuntimePhase.running) {
+      return;
+    }
+    final service = widget.runtime.updates!;
+    if (!await service.claimAnnouncement() || !mounted) {
+      return;
+    }
+    final release = service.status.available;
+    if (release == null) {
+      return;
+    }
+    _messenger.currentState?.showSnackBar(
+      SnackBar(
+        content: Text('Version ${release.version} is available.'),
+        duration: const Duration(seconds: 10),
+        action: SnackBarAction(
+          label: 'View',
+          onPressed: () => widget.runtime.router?.go(RoutePaths.update),
+        ),
+      ),
+    );
+  }
 
   void _showPendingNotice() {
     final notice = widget.runtime.takeNotice();

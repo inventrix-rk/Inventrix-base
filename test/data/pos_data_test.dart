@@ -4,6 +4,7 @@ import 'package:inventrix/features/pos/data/drift_pos_settings_repository.dart';
 import 'package:inventrix/features/pos/domain/entities/pos_saved_receipt.dart';
 import 'package:inventrix/features/pos/domain/entities/pos_settings.dart';
 
+import '../core/database/database_test_helpers.dart';
 import 'data_test_support.dart';
 
 /// POS storage on a real in-memory SQLite database: the barcode / SKU
@@ -24,7 +25,7 @@ void main() {
       'finds by barcode, by SKU in any case, and archived products',
       () async {
         await h.products.create(
-          product(barcode: '8901234567890'),
+          product(id: 'p1', sku: 'SKU-1', barcode: '8901234567890'),
         );
         await h.products.create(product(id: 'p2', sku: 'SKU-2', archived: t0));
         expect(
@@ -44,7 +45,7 @@ void main() {
     test(
       'a barcode match wins over a SKU match and tries codes in order',
       () async {
-        await h.products.create(product(sku: 'ABCD1234'));
+        await h.products.create(product(id: 'p1', sku: 'ABCD1234'));
         await h.products.create(
           product(id: 'p2', sku: 'SKU-2', barcode: 'ABCD1234'),
         );
@@ -68,7 +69,7 @@ void main() {
       'the database refuses a second product with the same barcode',
       () async {
         await h.products.create(
-          product(barcode: '12345678'),
+          product(id: 'p1', sku: 'SKU-1', barcode: '12345678'),
         );
         final second = await h.products.create(
           product(id: 'p2', sku: 'SKU-2', barcode: '12345678'),
@@ -116,7 +117,7 @@ void main() {
 
     test('unreadable stored values fall back to the defaults', () async {
       await h.db.customStatement(
-        'INSERT INTO app_settings (key, value, updated_at) VALUES '
+        "INSERT INTO app_settings (key, value, updated_at) VALUES "
         "('pos_receipt_width','tiny',0),('pos_scan_cooldown_ms','abc',0),"
         "('pos_printer_port','99999',0),('pos_printer_kind','laser',0)",
       );

@@ -2,7 +2,6 @@ import 'dart:typed_data';
 
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
-import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/features/pos/domain/entities/pos_saved_receipt.dart';
 import 'package:inventrix/features/pos/domain/entities/pos_settings.dart';
 import 'package:inventrix/features/pos/domain/printing/receipt_printing.dart';
@@ -16,6 +15,7 @@ import 'package:inventrix/features/sales/domain/repositories/sales_repository.da
 import 'package:inventrix/features/sales/domain/services/invoice_pdf.dart';
 import 'package:inventrix/features/settings/domain/entities/business_profile.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
+import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 
 /// Prints, shares and previews POS receipts.
@@ -253,5 +253,5 @@ final class PosReceiptService {
   }
 
   String _fileSafe(String value) =>
-      value.replaceAll(RegExp('[^A-Za-z0-9._-]'), '_');
+      value.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
 }

@@ -14,6 +14,19 @@ abstract final class AppConstants {
     defaultValue: '1.0.1',
   );
 
+  /// Build number of this build; release CI passes its run number. The
+  /// default must match `version:` in `pubspec.yaml` (tested).
+  static const int buildNumber = int.fromEnvironment(
+    'INVENTRIX_BUILD',
+    defaultValue: 2,
+  );
+
+  /// `stable` or `beta`.
+  static const String releaseChannel = String.fromEnvironment(
+    'INVENTRIX_CHANNEL',
+    defaultValue: 'stable',
+  );
+
   /// Default currency used until the user changes it in settings.
   static const String defaultCurrencyCode = 'INR';
 

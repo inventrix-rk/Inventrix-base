@@ -5,28 +5,8 @@ import 'package:license_core/license_core.dart';
 import 'issuer.dart';
 import 'vault.dart';
 
-final _version = RegExp(r'^(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.]+)?$');
 final _repository = RegExp(r'^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$');
 final _name = RegExp(r'^[A-Za-z0-9._-]+$');
-
-/// Compares `x.y.z[-pre]`; a pre-release comes before its release.
-int compareVersions(String a, String b) {
-  final x = _version.firstMatch(a);
-  final y = _version.firstMatch(b);
-  if (x == null || y == null) {
-    throw const AdminException('Versions must look like 1.2.3.');
-  }
-  for (var i = 1; i <= 3; i++) {
-    final c = int.parse(x[i]!).compareTo(int.parse(y[i]!));
-    if (c != 0) {
-      return c;
-    }
-  }
-  if ((x[4] == null) != (y[4] == null)) {
-    return x[4] == null ? 1 : -1;
-  }
-  return (x[4] ?? '').compareTo(y[4] ?? '');
-}
 
 Map<String, Object?> _open(String text, String format) {
   final json = decodeObject(text, 'job');
@@ -73,9 +53,7 @@ final class ReleaseJob {
       minimumSupportedVersion: field<String>(json, 'minimum_supported_version'),
       notes: field<String>(json, 'notes'),
     );
-    final extension = job.platform == LicensePlatform.android
-        ? '.apk'
-        : '.zip';
+    final extension = job.platform == LicensePlatform.android ? '.apk' : '.zip';
     if (!_name.hasMatch(job.releaseId) ||
         !_name.hasMatch(job.tag) ||
         !_name.hasMatch(job.fileName) ||
@@ -143,9 +121,8 @@ Future<String> signReleaseJob(
   );
   if (stored.existsSync()) {
     final old = stored.readAsStringSync();
-    final before = await KeyRing.parse(
-      issuer.vault.publicKeys,
-    ).open(old, releaseContext);
+    final before = await KeyRing.parse(issuer.vault.publicKeys)
+        .open(old, releaseContext);
     final after = manifest.toJson()..['released_at'] = before['released_at'];
     if (canonicalJson(before) != canonicalJson(after)) {
       throw const AdminException(

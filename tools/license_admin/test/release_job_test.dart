@@ -28,13 +28,8 @@ void main() {
 
   test('a release job is signed once and repeats the same manifest', () async {
     final job = ReleaseJob.parse(_fixture('panel_release_job.json'));
-    Future<String> sign(DateTime at) => signReleaseJob(
-      issuer,
-      job,
-      package,
-      passphrase: _pass,
-      now: () => at,
-    );
+    Future<String> sign(DateTime at) =>
+        signReleaseJob(issuer, job, package, passphrase: _pass, now: () => at);
     final file = await sign(DateTime.utc(2027));
     final manifest = await openReleaseManifest(
       KeyRing.parse(vault.publicKeys),
@@ -47,6 +42,13 @@ void main() {
       manifest.downloadUrl,
       'https://github.com/owner/releases/releases/download/v1.1.0/'
       'Inventrix-v1.1.0.apk',
+    );
+    // What the panel and this tool produce passes the app's checks.
+    await openCheckedRelease(
+      KeyRing.parse(vault.publicKeys),
+      file,
+      LicensePlatform.android,
+      job.channel,
     );
     expect(await sign(DateTime.utc(2028)), file);
     package.writeAsStringSync('changed');
@@ -81,6 +83,9 @@ void main() {
   test('versions are compared by number', () {
     expect(compareVersions('1.10.0', '1.9.0'), isPositive);
     expect(compareVersions('2.0.0-beta.1', '2.0.0'), isNegative);
-    expect(() => compareVersions('1.0', '1.0.0'), _refused);
+    expect(
+      () => compareVersions('1.0', '1.0.0'),
+      throwsA(isA<LicenseFormatException>()),
+    );
   });
 }

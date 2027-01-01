@@ -3,12 +3,12 @@ import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/features/credit/domain/repositories/credit_repository.dart';
 import 'package:inventrix/features/credit/domain/services/credit_limit_input.dart';
 import 'package:inventrix/features/credit/domain/usecases/set_credit_limit.dart';
+import 'package:inventrix/features/data_exchange/domain/entities/import_models.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/data_exchange/data/adapters/adapter_support.dart';
 import 'package:inventrix/features/data_exchange/domain/entities/data_record.dart';
 import 'package:inventrix/features/data_exchange/domain/entities/dataset_spec.dart';
-import 'package:inventrix/features/data_exchange/domain/entities/import_models.dart';
 import 'package:inventrix/features/data_exchange/domain/services/dataset_adapter.dart';
-import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
 import 'package:inventrix/shared/domain/services/party_validation.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
@@ -338,7 +338,7 @@ final class PartyAdapter implements DatasetAdapter {
       issues.add(invalidStatusIssue);
     }
     // credit limit fields: only for datasets wired to the credit module
-    var limitText = '';
+    String limitText = '';
     var unlimited = false;
     if (_credits != null) {
       final raw = (values['credit_limit'] ?? '').trim();

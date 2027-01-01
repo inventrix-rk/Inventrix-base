@@ -1,6 +1,5 @@
 /// Hand-built invoices (lines with stored amounts and tax snapshots) for
 /// layout, tax summary and PDF tests.
-library;
 import 'package:inventrix/features/sales/domain/entities/sales_invoice.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_line.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_totals.dart';
@@ -102,9 +101,9 @@ SalesInvoice invoice(
   number: 'INV-000001',
   customerName: 'Acme Traders',
   status: status,
-  invoiceDate: DateTime.utc(2026, 6),
+  invoiceDate: DateTime.utc(2026, 6, 1),
   lines: lines,
   totals: SalesTotals.fromLines(lines, zero: inr(0)),
-  createdAt: DateTime.utc(2026, 6),
-  updatedAt: DateTime.utc(2026, 6),
+  createdAt: DateTime.utc(2026, 6, 1),
+  updatedAt: DateTime.utc(2026, 6, 1),
 );

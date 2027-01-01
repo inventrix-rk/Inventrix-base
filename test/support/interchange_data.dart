@@ -2,7 +2,7 @@
 import 'interchange_fakes.dart';
 
 const int _day = 86400000;
-final int d1 = DateTime.utc(2026, 4).millisecondsSinceEpoch;
+final int d1 = DateTime.utc(2026, 4, 1).millisecondsSinceEpoch;
 final int t1 = DateTime.utc(2026, 4, 1, 9, 30, 15, 123).millisecondsSinceEpoch;
 
 /// Representative data for every module, valid against the schema rules.
@@ -265,8 +265,7 @@ void seedMaster(FakeStore s) {
 
 /// A posted sales invoice with [lines] lines, tax components, one payment.
 void seedSales(FakeStore s, {int lines = 60}) {
-  var net = 0;
-  var tax = 0;
+  var net = 0, tax = 0;
   for (var i = 1; i <= lines; i++) {
     final n = 10000 + i; // 100.01 ...
     final x = (n * 18 / 100).round();

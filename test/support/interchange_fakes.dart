@@ -1,6 +1,7 @@
-import 'package:inventrix/core/result/result.dart';
+import 'package:inventrix/features/data_exchange/interchange/domain/schema/interchange_tables.dart';
 import 'package:inventrix/core/services/clock.dart';
 import 'package:inventrix/core/services/id_generator.dart';
+import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/features/data_exchange/data/services/archive_spreadsheet_codec.dart';
 import 'package:inventrix/features/data_exchange/domain/entities/history_entry.dart';
 import 'package:inventrix/features/data_exchange/domain/repositories/data_exchange_history_repository.dart';
@@ -11,7 +12,6 @@ import 'package:inventrix/features/data_exchange/interchange/domain/package/pack
 import 'package:inventrix/features/data_exchange/interchange/domain/package/package_validator.dart';
 import 'package:inventrix/features/data_exchange/interchange/domain/ports/interchange_ports.dart';
 import 'package:inventrix/features/data_exchange/interchange/domain/schema/interchange_modules.dart';
-import 'package:inventrix/features/data_exchange/interchange/domain/schema/interchange_tables.dart';
 import 'package:inventrix/features/data_exchange/interchange/domain/usecases/interchange_service.dart';
 
 /// An in-memory database: table name -> rows keyed by SQL column name.
@@ -116,9 +116,7 @@ final class FakeStore
     if (failTable == sheet.table) throw StateError('boom in ${sheet.table}');
     writeLog.add(sheet.table);
     final def = sheet.def;
-    var ins = 0;
-    var upd = 0;
-    var same = 0;
+    var ins = 0, upd = 0, same = 0;
     for (final r in rows) {
       final k = _key(r, def.primaryKey);
       final idx = table(sheet.table)

@@ -670,8 +670,8 @@ void main() {
           .getSingle();
       expect(customers.read<int>('n'), greaterThan(0));
       await db.customStatement(
-        'INSERT INTO data_exchange_history (id, kind, datasets, file_name, '
-        'status, started_at, finished_at) '
+        "INSERT INTO data_exchange_history (id, kind, datasets, file_name, "
+        "status, started_at, finished_at) "
         "VALUES ('h1', 'import', 'products', 'f.csv', 'completed', 1, 2)",
       );
       final rows = await db
@@ -681,8 +681,8 @@ void main() {
       // Only the two kinds and two statuses are accepted.
       final bad = await failureOf(
         () => db.customStatement(
-          'INSERT INTO data_exchange_history (id, kind, datasets, file_name, '
-          'status, started_at, finished_at) '
+          "INSERT INTO data_exchange_history (id, kind, datasets, file_name, "
+          "status, started_at, finished_at) "
           "VALUES ('h2', 'sync', 'x', 'f', 'completed', 1, 2)",
         ),
       );

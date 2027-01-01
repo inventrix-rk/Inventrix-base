@@ -232,7 +232,9 @@ final class InvoiceLayout extends Equatable {
               for (final r in summary.components)
                 [
                   r.name,
-                  if (r.rateBasisPoints == null) 'Fixed' else percent(r.rateBasisPoints!),
+                  r.rateBasisPoints == null
+                      ? 'Fixed'
+                      : percent(r.rateBasisPoints!),
                   money(minor(r.taxableMinor)),
                   money(minor(r.amountMinor)),
                 ],
@@ -241,7 +243,9 @@ final class InvoiceLayout extends Equatable {
             ],
             totalRow: [
               'Total tax',
-              if (summary.effectiveRateBasisPoints == null) '' else percent(summary.effectiveRateBasisPoints!),
+              summary.effectiveRateBasisPoints == null
+                  ? ''
+                  : percent(summary.effectiveRateBasisPoints!),
               money(minor(summary.taxableMinor)),
               money(tax),
             ],

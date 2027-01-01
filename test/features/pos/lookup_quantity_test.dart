@@ -12,13 +12,13 @@ void main() {
     test('a plain code asks for 1', () async {
       await f.addPosProduct(sku: 'APPLE');
       final r = await f.lookup('APPLE');
-      expect((r.valueOrNull! as ScanFound).quantity.milli, 1000);
+      expect((r.valueOrNull as ScanFound).quantity.milli, 1000);
     });
 
     test('APPLE@0.5 finds the product and asks for half', () async {
       final apple = await f.addPosProduct(sku: 'APPLE');
       final r = await f.lookup('APPLE@0.5');
-      final found = r.valueOrNull! as ScanFound;
+      final found = r.valueOrNull as ScanFound;
       expect(found.product.id, apple.id);
       expect(found.quantity.milli, 500);
     });
@@ -26,7 +26,7 @@ void main() {
     test('the code part is matched like a normal scan', () async {
       final apple = await f.addPosProduct(sku: 'APPLE');
       final r = await f.lookup('apple@0.25');
-      final found = r.valueOrNull! as ScanFound;
+      final found = r.valueOrNull as ScanFound;
       expect(found.product.id, apple.id);
       expect(found.quantity.milli, 250);
     });
@@ -37,7 +37,7 @@ void main() {
         '8901234567890@2',
         format: ScanFormat.code128,
       );
-      final found = r.valueOrNull! as ScanFound;
+      final found = r.valueOrNull as ScanFound;
       expect(found.product.id, soap.id);
       expect(found.quantity.milli, 2000);
     });

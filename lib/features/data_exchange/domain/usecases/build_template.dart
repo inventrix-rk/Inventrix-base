@@ -46,7 +46,7 @@ final class BuildTemplate {
         [
           f.key,
           f.label,
-          if (f.required) 'yes' else 'no',
+          f.required ? 'yes' : 'no',
           f.kind.name,
           f.example,
           [

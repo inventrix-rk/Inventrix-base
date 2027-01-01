@@ -289,4 +289,16 @@ void main() {
     expect(decoded.request.signedBytes, request.signedBytes);
     expect(decoded.signature, const [4]);
   });
+
+  test('versions compare by number, and bad ones are refused', () {
+    expect(compareVersions('1.10.0', '1.9.9'), isPositive);
+    expect(compareVersions('2.0.0-beta.1', '2.0.0'), isNegative);
+    expect(compareVersions('1.0.0', '1.0.0'), 0);
+    for (final bad in ['1.0', 'v1.0.0', '1.0.0+2', '']) {
+      expect(
+        () => compareVersions(bad, '1.0.0'),
+        throwsA(isA<LicenseFormatException>()),
+      );
+    }
+  });
 }

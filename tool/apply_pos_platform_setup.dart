@@ -114,7 +114,7 @@ void main(List<String> args) {
   patch('android/app/src/main/AndroidManifest.xml', patchAndroidManifest);
   patch('ios/Runner/Info.plist', patchInfoPlist);
   stdout.writeln(
-    "Also check ios/Podfile: platform :ios, '15.5' (or newer) for the camera "
+    'Also check ios/Podfile: platform :ios, \'15.5\' (or newer) for the camera '
     'scanner, and android minSdk 24 or higher.',
   );
 }

@@ -1,11 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:inventrix/app/runtime/create_license_service.dart';
+import 'package:inventrix/app/runtime/create_update_service.dart';
 import 'package:inventrix/app/runtime/inventrix_host.dart';
 import 'package:inventrix/app/runtime/inventrix_runtime.dart';
 import 'package:inventrix/app/runtime/startup_failure_app.dart';
-import 'package:inventrix/core/firebase/firebase_bootstrap.dart';
 import 'package:inventrix/core/logging/app_logger.dart';
 import 'package:logging/logging.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,7 +36,18 @@ Future<void> bootstrap() async {
   InventrixRuntime? runtime;
   try {
     final license = createLicenseService();
-    runtime = InventrixRuntime(license: license);
+    final updates = createUpdates(
+      license,
+      closeApp: () async {
+        await runtime?.closeDatabase();
+        exit(0);
+      },
+    );
+    runtime = InventrixRuntime(
+      license: license,
+      updates: updates?.service,
+      updateScreen: updates?.screen,
+    );
     if (license != null) {
       // Keep the status and the last-seen time current while running.
       AppLifecycleListener(onResume: () => unawaited(license.refresh()));
@@ -46,8 +58,9 @@ Future<void> bootstrap() async {
     }
     await runtime.start();
     runApp(InventrixHost(runtime: runtime));
-    // After the app is on screen: nothing local depends on Firebase.
-    unawaited(initializeFirebase());
+    // After the app is on screen: nothing local depends on this.
+    unawaited(updates?.screen.reportPreviousInstall());
+    unawaited(updates?.service.refresh());
   } on Object catch (error, stackTrace) {
     log.severe('Startup failed', error, stackTrace);
     runApp(StartupFailureApp(message: runtime?.failureMessage));

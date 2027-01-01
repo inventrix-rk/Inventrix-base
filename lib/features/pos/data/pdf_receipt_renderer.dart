@@ -28,7 +28,7 @@ final class PdfReceiptRenderer implements ReceiptPdfRenderer {
   Future<Result<Uint8List>> render(ReceiptDocument document) async {
     try {
       final widthPt = document.width.paperMm * PdfPageFormat.mm;
-      const margin = _marginMm * PdfPageFormat.mm;
+      final margin = _marginMm * PdfPageFormat.mm;
       final usable = widthPt - 2 * margin;
       final fontSize = usable / (document.width.columns * _courierAdvance);
       final regular = pw.Font.courier();

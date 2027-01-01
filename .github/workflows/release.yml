@@ -69,6 +69,13 @@ jobs:
             exit 1
           fi
 
+      - name: Check Firebase configuration
+        shell: bash
+        run: |
+          if grep -q NOT-CONFIGURED lib/firebase_options.dart; then
+            echo "::warning::lib/firebase_options.dart is the placeholder. This build will not check for updates."
+          fi
+
       - name: Set up release signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -108,11 +115,9 @@ jobs:
               --dart-define=INVENTRIX_PUBLIC_KEYS="${{ vars.INVENTRIX_PUBLIC_KEYS }}" \
               --build-name="$VERSION_NAME" \
               --dart-define=INVENTRIX_VERSION="$VERSION_NAME" \
-              --dart-define=INVENTRIX_FIREBASE_API_KEY="${{ vars.FIREBASE_API_KEY }}" \
-              --dart-define=INVENTRIX_FIREBASE_APP_ID="${{ vars.FIREBASE_ANDROID_APP_ID }}" \
-              --dart-define=INVENTRIX_FIREBASE_PROJECT_ID="${{ vars.FIREBASE_PROJECT_ID }}" \
-              --dart-define=INVENTRIX_FIREBASE_SENDER_ID="${{ vars.FIREBASE_SENDER_ID }}" \
               --build-number="$VERSION_CODE" \
+              --dart-define=INVENTRIX_BUILD="$VERSION_CODE" \
+              --dart-define=INVENTRIX_CHANNEL="${{ contains(github.ref_name, '-') && 'beta' || 'stable' }}" \
               2>&1 | tee build.log; then
 
               echo "APK build successful."
@@ -169,10 +174,10 @@ jobs:
   # WINDOWS RELEASE
   # --------------------------------------------------
   build-windows:
-    name: Build Windows Release
+    name: Build, Sign and Package Windows Release
     runs-on: windows-latest
     needs: build-release
-    timeout-minutes: 40
+    timeout-minutes: 50
 
     steps:
       - name: Check out code
@@ -204,7 +209,6 @@ jobs:
         shell: pwsh
         run: |
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-
           $vsPath = & $vswhere -latest -products '*' -property installationPath
 
           if (!$vsPath) {
@@ -231,35 +235,229 @@ jobs:
             --no-pub `
             --dart-define=INVENTRIX_PUBLIC_KEYS="${{ vars.INVENTRIX_PUBLIC_KEYS }}" `
             --build-name="${{ steps.version.outputs.numeric }}" `
-            --dart-define=INVENTRIX_VERSION="${{ steps.version.outputs.numeric }}" `
+            --dart-define=INVENTRIX_VERSION="${{ steps.version.outputs.name }}" `
+            --dart-define=INVENTRIX_BUILD="${{ github.run_number }}" `
+            --dart-define=INVENTRIX_CHANNEL="${{ contains(github.ref_name, '-') && 'beta' || 'stable' }}" `
             --build-number="${{ github.run_number }}"
 
-      - name: Package Windows application
-        shell: pwsh
-        run: |
-          $source = "build/windows/x64/runner/Release"
-          $exe = "$source/inventrix.exe"
-
-          if (!(Test-Path $exe)) {
-            throw "Inventrix executable not found: $exe. Check windows/CMakeLists.txt BINARY_NAME."
+          if ($LASTEXITCODE -ne 0) {
+            throw "Flutter Windows build failed."
           }
 
-          $zip = "Inventrix-${{ steps.version.outputs.tag }}-Windows.zip"
+      # ----------------------------------------------
+      # IMPORT SELF-SIGNED CERTIFICATE
+      # ----------------------------------------------
+
+      - name: Import Windows signing certificate
+        shell: pwsh
+        env:
+          PFX_BASE64: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
+        run: |
+          if (!$env:PFX_BASE64 -or !$env:PFX_PASSWORD) {
+            throw "Windows signing secrets are missing."
+          }
+
+          $pfxPath = Join-Path $env:RUNNER_TEMP "inventrix-signing.pfx"
+          $bytes = [Convert]::FromBase64String($env:PFX_BASE64)
+
+          [IO.File]::WriteAllBytes($pfxPath, $bytes)
+
+          $password = ConvertTo-SecureString `
+            $env:PFX_PASSWORD -AsPlainText -Force
+
+          $cert = Import-PfxCertificate `
+            -FilePath $pfxPath `
+            -CertStoreLocation "Cert:\CurrentUser\My" `
+            -Password $password
+
+          if (!$cert -or !$cert.HasPrivateKey) {
+            throw "Certificate import failed or private key is missing."
+          }
+
+          "CERT_THUMBPRINT=$($cert.Thumbprint)" |
+            Out-File -FilePath $env:GITHUB_ENV -Append
+
+          # Trust this certificate temporarily on the build runner
+          # so SignTool can verify its own self-signed signatures.
+          $cerPath = Join-Path $env:RUNNER_TEMP "inventrix-signing.cer"
+
+          Export-Certificate -Cert $cert -FilePath $cerPath | Out-Null
+
+          Import-Certificate `
+            -FilePath $cerPath `
+            -CertStoreLocation "Cert:\CurrentUser\Root" | Out-Null
+
+          Remove-Item $pfxPath -Force
+
+          Write-Host "Signing certificate imported successfully."
+
+      # ----------------------------------------------
+      # SIGN APPLICATION
+      # ----------------------------------------------
+
+      - name: Locate SignTool
+        id: signtool
+        shell: pwsh
+        run: |
+          $sdkPath = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
+
+          $tool = Get-ChildItem $sdkPath `
+            -Filter signtool.exe -Recurse |
+            Where-Object {
+              $_.FullName -match '\\x64\\signtool.exe$'
+            } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1
+
+          if (!$tool) {
+            throw "Windows SDK SignTool was not found."
+          }
+
+          "path=$($tool.FullName)" >> $env:GITHUB_OUTPUT
+
+      - name: Sign Inventrix application
+        shell: pwsh
+        env:
+          SIGNTOOL: ${{ steps.signtool.outputs.path }}
+        run: |
+          $source = "build/windows/x64/runner/Release"
+          $exe = Join-Path $source "inventrix.exe"
+
+          if (!(Test-Path $exe)) {
+            throw "Inventrix executable not found."
+          }
+
+          & $env:SIGNTOOL sign `
+            /sha1 $env:CERT_THUMBPRINT `
+            /s My `
+            /fd SHA256 `
+            /tr http://timestamp.digicert.com `
+            /td SHA256 `
+            $exe
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Application signing failed."
+          }
+
+          & $env:SIGNTOOL verify /pa /v $exe
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Application signature verification failed."
+          }
+
+      # ----------------------------------------------
+      # PACKAGE PORTABLE ZIP
+      # ----------------------------------------------
+
+      - name: Package Windows ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+
+          $source = "build/windows/x64/runner/Release"
+          $zip = "dist/Inventrix-${{ steps.version.outputs.tag }}-Windows.zip"
 
           Compress-Archive `
             -Path "$source/*" `
             -DestinationPath $zip `
             -Force
 
-          Write-Host "Created $zip"
           $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-          "$hash  $zip" | Out-File "$zip.sha256" -Encoding ascii
 
-      - name: Upload Windows to GitHub Release
+          "$hash  $(Split-Path $zip -Leaf)" |
+            Out-File "$zip.sha256" -Encoding ascii
+
+      # ----------------------------------------------
+      # INSTALL INNO SETUP
+      # ----------------------------------------------
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+
+          if (!(Test-Path $iscc)) {
+            throw "Inno Setup compiler was not found."
+          }
+
+          "ISCC_PATH=$iscc" >> $env:GITHUB_ENV
+
+      # ----------------------------------------------
+      # BUILD WINDOWS INSTALLER
+      # ----------------------------------------------
+
+      - name: Build Inventrix installer
+        shell: pwsh
+        run: |
+          $source = (Resolve-Path "build/windows/x64/runner/Release").Path
+          $script = (Resolve-Path "installer/Inventrix.iss").Path
+
+          New-Item -ItemType Directory -Force dist | Out-Null
+
+          & $env:ISCC_PATH `
+            "/DMyAppVersion=${{ steps.version.outputs.name }}" `
+            "/DSourceDir=$source" `
+            "/O$((Resolve-Path dist).Path)" `
+            $script
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup compilation failed."
+          }
+
+      # ----------------------------------------------
+      # SIGN WINDOWS INSTALLER
+      # ----------------------------------------------
+
+      - name: Sign Windows installer
+        shell: pwsh
+        env:
+          SIGNTOOL: ${{ steps.signtool.outputs.path }}
+        run: |
+          $installer = "dist/Inventrix-Setup-v${{ steps.version.outputs.name }}.exe"
+
+          if (!(Test-Path $installer)) {
+            throw "Installer was not generated: $installer"
+          }
+
+          & $env:SIGNTOOL sign `
+            /sha1 $env:CERT_THUMBPRINT `
+            /s My `
+            /fd SHA256 `
+            /tr http://timestamp.digicert.com `
+            /td SHA256 `
+            $installer
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Installer signing failed."
+          }
+
+          & $env:SIGNTOOL verify /pa /v $installer
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Installer signature verification failed."
+          }
+
+          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLower()
+
+          "$hash  $(Split-Path $installer -Leaf)" |
+            Out-File "$installer.sha256" -Encoding ascii
+
+      # ----------------------------------------------
+      # PUBLISH WINDOWS RELEASE
+      # ----------------------------------------------
+
+      - name: Upload Windows release to GitHub
         uses: softprops/action-gh-release@v2
         with:
           repository: ${{ vars.RELEASES_REPO || github.repository }}
           token: ${{ secrets.RELEASES_TOKEN || github.token }}
           tag_name: ${{ steps.version.outputs.tag }}
-          files: Inventrix-${{ steps.version.outputs.tag }}-Windows.zip*
+          files: |
+            dist/Inventrix-${{ steps.version.outputs.tag }}-Windows.zip
+            dist/Inventrix-${{ steps.version.outputs.tag }}-Windows.zip.sha256
+            dist/Inventrix-Setup-v${{ steps.version.outputs.name }}.exe
+            dist/Inventrix-Setup-v${{ steps.version.outputs.name }}.exe.sha256
           fail_on_unmatched_files: true

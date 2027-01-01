@@ -51,8 +51,8 @@ void main() {
     });
 
     test('one payment can settle several invoices', () async {
-      f..addSale('i1', '100')
-      ..addSale('i2', '50');
+      f.addSale('i1', '100');
+      f.addSale('i2', '50');
       final p = (await f.pay(
         '150',
         to: {'i1': '100', 'i2': '50'},
@@ -105,8 +105,8 @@ void main() {
     });
 
     test('rejects allocations larger than the payment', () async {
-      f..addSale('i1', '100')
-      ..addSale('i2', '100');
+      f.addSale('i1', '100');
+      f.addSale('i2', '100');
       final r = await f.pay('120', to: {'i1': '100', 'i2': '100'});
       expect(r.failureOrNull, isA<ValidationFailure>());
     });
@@ -127,9 +127,9 @@ void main() {
     });
 
     test('rejects drafts, voided invoices and other parties', () async {
-      f..addSale('d', '100', status: DocumentStatus.draft)
-      ..addSale('v', '100', status: DocumentStatus.voided)
-      ..addSale('walk', '100', customerId: null);
+      f.addSale('d', '100', status: DocumentStatus.draft);
+      f.addSale('v', '100', status: DocumentStatus.voided);
+      f.addSale('walk', '100', customerId: null);
       expect((await f.pay('10', to: {'d': '10'})).isFailure, isTrue);
       expect((await f.pay('10', to: {'v': '10'})).isFailure, isTrue);
       expect((await f.pay('10', to: {'walk': '10'})).isFailure, isTrue);
@@ -220,8 +220,8 @@ void main() {
 
     test('cannot exceed the remaining credit, also when repeated', () async {
       final p = (await f.pay('100')).valueOrNull!;
-      f..addSale('i1', '80')
-      ..addSale('i2', '80');
+      f.addSale('i1', '80');
+      f.addSale('i2', '80');
       expect(
         (await f.allocate(p.id, [
           AllocationRequest(invoiceId: 'i1', amount: f.money('80')),
@@ -414,10 +414,10 @@ void main() {
     test(
       'customer balance = opening + invoices - payments + refunds',
       () async {
-        f..addCustomer('c1', 'Acme Traders', opening: '25')
-        ..addSale('i1', '100')
-        ..addSale('i2', '50')
-        ..addSale('draft', '999', status: DocumentStatus.draft);
+        f.addCustomer('c1', 'Acme Traders', opening: '25');
+        f.addSale('i1', '100');
+        f.addSale('i2', '50');
+        f.addSale('draft', '999', status: DocumentStatus.draft);
         final p = (await f.pay('100', to: {'i1': '100'})).valueOrNull!;
         var b = (await f.balances(PartyType.customer, 'c1')).valueOrNull!;
         expect(b.invoiced, f.money('150'));
@@ -443,10 +443,10 @@ void main() {
     });
 
     test('outstanding lists unsettled parties, largest first', () async {
-      f..addSale('i1', '100')
-      ..addCustomer('c2', 'Zed')
-      ..addSale('i2', '500', customerId: 'c2')
-      ..addCustomer('c3', 'Settled');
+      f.addSale('i1', '100');
+      f.addCustomer('c2', 'Zed');
+      f.addSale('i2', '500', customerId: 'c2');
+      f.addCustomer('c3', 'Settled');
       final list = (await f.balances.outstanding(PartyType.customer))
           .valueOrNull!;
       expect(list.map((b) => b.partyId).toList(), ['c2', 'c1']);
@@ -457,9 +457,9 @@ void main() {
     });
 
     test('open invoices exclude settled and walk-in ones', () async {
-      f..addSale('i1', '100')
-      ..addSale('i2', '50')
-      ..addSale('walk', '70', customerId: null);
+      f.addSale('i1', '100');
+      f.addSale('i2', '50');
+      f.addSale('walk', '70', customerId: null);
       await f.pay('50', to: {'i2': '50'});
       final open = (await f.open.forParty(
         PartyType.customer,

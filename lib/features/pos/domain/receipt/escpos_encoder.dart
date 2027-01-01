@@ -31,11 +31,11 @@ final class EscPosEncoder {
     var large = false;
     for (final line in document.lines) {
       if (line.bold != bold) {
-        out.add([_esc, 0x45, if (line.bold) 1 else 0]);
+        out.add([_esc, 0x45, line.bold ? 1 : 0]);
         bold = line.bold;
       }
       if (line.large != large) {
-        out.add([_gs, 0x21, if (line.large) 0x10 else 0x00]);
+        out.add([_gs, 0x21, line.large ? 0x10 : 0x00]);
         large = line.large;
       }
       out

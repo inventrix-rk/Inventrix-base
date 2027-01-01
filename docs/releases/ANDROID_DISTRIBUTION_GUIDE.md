@@ -18,8 +18,8 @@ Base64 for GitHub (PowerShell):
 Secrets: `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` (`inventrix`),
 `KEY_PASSWORD`.
 
-Variables: `INVENTRIX_PUBLIC_KEYS` (from `license_admin init`), and after the
-Firebase setup `FIREBASE_API_KEY`, `FIREBASE_ANDROID_APP_ID`,
-`FIREBASE_PROJECT_ID`, `FIREBASE_SENDER_ID`.
+Variables: `INVENTRIX_PUBLIC_KEYS` (from `license_admin init`). Firebase
+settings come from the committed `lib/firebase_options.dart`
+(see `APP_UPDATE_CHECKS.md`).
 
 A tag build now stops if a signing secret or the public keys are missing.

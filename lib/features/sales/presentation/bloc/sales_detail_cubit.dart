@@ -1,30 +1,30 @@
-import 'package:equatable/equatable.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:inventrix/core/errors/failure.dart';
-import 'package:inventrix/core/result/result.dart';
-import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
-import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
-import 'package:inventrix/features/credit/presentation/bloc/posting_terms_cubit.dart';
 import 'package:inventrix/features/customers/domain/entities/customer.dart';
 import 'package:inventrix/features/customers/domain/repositories/walk_in_credit_policy.dart';
-import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/payments/domain/entities/payment_method.dart';
-import 'package:inventrix/features/payments/domain/entities/payment_plan.dart';
 import 'package:inventrix/features/payments/domain/repositories/payment_method_repository.dart';
+import 'package:inventrix/features/sales/domain/usecases/post_walk_in_sale.dart';
+import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
+import 'package:inventrix/features/sales/domain/services/invoice_extras.dart';
+import 'package:inventrix/features/sales/domain/services/invoice_layout.dart';
+import 'package:inventrix/features/settings/domain/entities/business_profile.dart';
+import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
+import 'package:inventrix/features/credit/presentation/bloc/posting_terms_cubit.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
+import 'package:inventrix/features/payments/domain/entities/payment_plan.dart';
+import 'package:inventrix/features/sales/domain/usecases/post_sale_with_payments.dart';
+import 'package:equatable/equatable.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:inventrix/core/result/result.dart';
+import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_invoice.dart';
 import 'package:inventrix/features/sales/domain/repositories/sales_repository.dart';
-import 'package:inventrix/features/sales/domain/services/invoice_extras.dart';
-import 'package:inventrix/features/sales/domain/services/invoice_layout.dart';
 import 'package:inventrix/features/sales/domain/usecases/post_sale.dart';
-import 'package:inventrix/features/sales/domain/usecases/post_sale_with_payments.dart';
-import 'package:inventrix/features/sales/domain/usecases/post_walk_in_sale.dart';
 import 'package:inventrix/features/sales/domain/usecases/share_invoice_pdf.dart';
 import 'package:inventrix/features/sales/domain/usecases/transition_sale.dart';
 import 'package:inventrix/features/sales/domain/usecases/void_sale.dart';
-import 'package:inventrix/features/settings/domain/entities/business_profile.dart';
 import 'package:inventrix/features/settings/domain/repositories/settings_repository.dart';
-import 'package:inventrix/shared/domain/enums/document_status.dart';
 
 /// State of the sale detail screen.
 final class SalesDetailState extends Equatable {

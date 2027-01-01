@@ -1,3 +1,5 @@
+import 'payment_guard_fake.dart';
+
 import 'dart:typed_data';
 
 import 'package:inventrix/core/errors/failure.dart';
@@ -30,7 +32,6 @@ import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'fakes.dart';
 import 'inventory_fakes.dart';
 import 'inventory_fixture.dart';
-import 'payment_guard_fake.dart';
 import 'purchase_fakes.dart' show FakeDocumentSequenceRepository;
 import 'return_fakes.dart' show NoReturns;
 
@@ -126,9 +127,8 @@ class FakeSalesRepository implements SalesRepository, Rollbackable {
 
   Result<SalesInvoice> _guard(String id, Set<DocumentStatus> from) {
     final i = items[id];
-    if (i == null) {
+    if (i == null)
       return const Result.failure(NotFoundFailure('Sales not found.'));
-    }
     if (!from.contains(i.status)) {
       return const Result.failure(
         ValidationFailure('This sale was changed in the meantime.'),

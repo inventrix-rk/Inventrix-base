@@ -1,44 +1,30 @@
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:inventrix/firebase_options.dart';
 import 'package:logging/logging.dart';
 
-/// Public Firebase client settings, given at build time. Not secrets.
-final class FirebaseSettings {
-  /// Creates settings.
-  const FirebaseSettings({
-    required this.apiKey,
-    required this.appId,
-    required this.projectId,
-    required this.messagingSenderId,
-  });
+/// The options of this build, `null` if Firebase was not configured for the
+/// running platform. These values identify the project; they are not secrets.
+FirebaseOptions? configuredFirebaseOptions([
+  FirebaseOptions Function()? options,
+]) {
+  try {
+    return (options ?? () => DefaultFirebaseOptions.currentPlatform)();
+  } on UnsupportedError {
+    return null;
+  }
+}
 
-  /// The values passed with `--dart-define`.
-  static const FirebaseSettings environment = FirebaseSettings(
-    apiKey: String.fromEnvironment('INVENTRIX_FIREBASE_API_KEY'),
-    appId: String.fromEnvironment('INVENTRIX_FIREBASE_APP_ID'),
-    projectId: String.fromEnvironment('INVENTRIX_FIREBASE_PROJECT_ID'),
-    messagingSenderId: String.fromEnvironment('INVENTRIX_FIREBASE_SENDER_ID'),
-  );
+Future<bool>? _starting;
 
-  /// Web API key of the project.
-  final String apiKey;
-
-  /// Android app ID in the project.
-  final String appId;
-
-  /// Project ID.
-  final String projectId;
-
-  /// Project number. Required by the SDK; messaging itself is not used.
-  final String messagingSenderId;
-
-  /// Whether every value is present.
-  bool get isComplete =>
-      apiKey.isNotEmpty &&
-      appId.isNotEmpty &&
-      projectId.isNotEmpty &&
-      messagingSenderId.isNotEmpty;
+/// Starts Firebase once. A failed start is tried again on the next call.
+Future<bool> ensureFirebase() async {
+  final started = await (_starting ??= initializeFirebase());
+  if (!started) {
+    _starting = null;
+  }
+  return started;
 }
 
 /// Starts Firebase and App Check on Android. Returns `false`, and never
@@ -48,18 +34,20 @@ final class FirebaseSettings {
 /// Windows does not use the SDK (FlutterFire on Windows is not supported for
 /// production).
 Future<bool> initializeFirebase({
-  FirebaseSettings settings = FirebaseSettings.environment,
   TargetPlatform? platform,
+  FirebaseOptions Function()? options,
   Duration timeout = const Duration(seconds: 10),
-  Future<void> Function(FirebaseSettings settings)? start,
+  Future<void> Function(FirebaseOptions options)? start,
 }) async {
-  if (kIsWeb ||
-      (platform ?? defaultTargetPlatform) != TargetPlatform.android ||
-      !settings.isComplete) {
+  if (kIsWeb || (platform ?? defaultTargetPlatform) != TargetPlatform.android) {
     return false;
   }
   try {
-    await (start ?? _start)(settings).timeout(timeout);
+    final found = configuredFirebaseOptions(options);
+    if (found == null) {
+      return false;
+    }
+    await (start ?? _start)(found).timeout(timeout);
     return true;
   } on Object catch (error, stackTrace) {
     Logger('firebase').warning('Firebase unavailable', error, stackTrace);
@@ -67,15 +55,10 @@ Future<bool> initializeFirebase({
   }
 }
 
-Future<void> _start(FirebaseSettings settings) async {
-  await Firebase.initializeApp(
-    options: FirebaseOptions(
-      apiKey: settings.apiKey,
-      appId: settings.appId,
-      projectId: settings.projectId,
-      messagingSenderId: settings.messagingSenderId,
-    ),
-  );
+Future<void> _start(FirebaseOptions options) async {
+  if (Firebase.apps.isEmpty) {
+    await Firebase.initializeApp(options: options);
+  }
   await FirebaseAppCheck.instance.activate(
     providerAndroid: kReleaseMode
         ? const AndroidPlayIntegrityProvider()

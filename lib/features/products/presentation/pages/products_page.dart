@@ -7,11 +7,11 @@ import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_bloc.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_event.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_state.dart';
-import 'package:inventrix/features/products/presentation/widgets/product_table.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
-import 'package:inventrix/shared/presentation/widgets/app_shortcut.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/shared/presentation/widgets/stored_image.dart';
+import 'package:inventrix/features/products/presentation/widgets/product_table.dart';
+import 'package:inventrix/shared/presentation/widgets/app_shortcut.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Product list with search, category filter and archive toggle.

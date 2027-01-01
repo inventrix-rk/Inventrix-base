@@ -4,6 +4,7 @@ import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/features/pos/domain/entities/pos_settings.dart';
 import 'package:inventrix/features/pos/presentation/bloc/pos_settings_cubit.dart';
 import 'package:inventrix/features/settings/presentation/widgets/settings_tiles.dart';
+import 'package:inventrix/shared/presentation/snackbar.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -94,7 +95,7 @@ class _PosSettingsPageState extends State<PosSettingsPage> {
                       key: const Key('pos_set_price_edit'),
                       title: const Text('Allow price and discount changes'),
                       subtitle: const Text(
-                        "Edit a line's unit price or discount at the till",
+                        'Edit a line\'s unit price or discount at the till',
                       ),
                       value: s.allowPriceEdit,
                       onChanged: (v) =>
@@ -325,7 +326,7 @@ class _PosSettingsPageState extends State<PosSettingsPage> {
               onTap: () => cubit.chooseBluetoothPrinter(d),
             ),
           const Text(
-            "Pair the printer in the phone's Bluetooth settings first, then "
+            'Pair the printer in the phone\'s Bluetooth settings first, then '
             'choose it here.',
           ),
         ],

@@ -19,6 +19,7 @@ const _frameworkPackages = [
   'mobile_scanner',
   'firebase_core',
   'firebase_app_check',
+  'cloud_firestore',
   'print_bluetooth_thermal',
 ];
 

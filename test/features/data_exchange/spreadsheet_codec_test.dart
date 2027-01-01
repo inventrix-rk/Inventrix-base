@@ -22,7 +22,7 @@ Map<String, String> workbook(String sheetXml, {String? shared}) => {
   'xl/workbook.xml': '<workbook xmlns:r="x"><sheets><sheet name="Data" sheetId="1" r:id="rId1"/></sheets></workbook>',
   'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
   'xl/worksheets/sheet1.xml': sheetXml,
-  'xl/sharedStrings.xml': ?shared,
+  if (shared != null) 'xl/sharedStrings.xml': shared,
 };
 
 void main() {

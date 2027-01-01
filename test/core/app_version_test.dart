@@ -10,4 +10,11 @@ void main() {
         .firstWhere((l) => l.startsWith('version:'));
     expect(AppConstants.appVersion, line.split(':')[1].split('+').first.trim());
   });
+
+  test('the default build number matches pubspec.yaml', () {
+    final line = File('pubspec.yaml')
+        .readAsLinesSync()
+        .firstWhere((l) => l.startsWith('version:'));
+    expect('${AppConstants.buildNumber}', line.split('+').last.trim());
+  });
 }

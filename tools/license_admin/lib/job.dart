@@ -109,7 +109,9 @@ String describeJob(Issuer issuer, IssuanceJob job) {
   }
   final request = issuer.readRequest(job.requestText!);
   if (request.requestId != job.requestId || request.platform != job.platform) {
-    throw const AdminException('The job does not match its activation request.');
+    throw const AdminException(
+      'The job does not match its activation request.',
+    );
   }
   return 'Issue a ${job.type!.name} licence'
       '${job.withSupport ? ' with support' : ''}\n'

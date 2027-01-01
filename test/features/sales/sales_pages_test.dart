@@ -26,8 +26,8 @@ void main() {
   const base = '/sales';
 
   setUp(() async {
-    wiring = TestWiring()
-    ..addUnit();
+    wiring = TestWiring();
+    wiring.addUnit();
     customerId = (await wiring.locator<CreateCustomer>()(
       const PartyDraft(name: 'Asha Traders'),
     )).valueOrNull!.id;

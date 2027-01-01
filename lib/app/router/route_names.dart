@@ -18,6 +18,9 @@ abstract final class RouteNames {
   static const String reportView = 'reportView';
   static const String backup = 'backup';
   static const String license = 'license';
+
+  /// Available update.
+  static const String update = 'update';
   static const String data = 'data';
   static const String dataSimple = 'dataSimple';
   static const String dataExport = 'dataExport';

@@ -34,6 +34,20 @@ final class Sqlite3SqlcipherGateway implements SqlcipherGateway {
   }
 }
 
+/// The schema version stored in the encrypted database at [path].
+Future<int> readSchemaVersion(String path, SecretKey256 key) {
+  final hex = key.toHex();
+  return Isolate.run(() {
+    final db = sqlite3.open(path, mode: OpenMode.readWrite);
+    try {
+      applyKey(db, hex);
+      return db.select('PRAGMA user_version').first.values.first! as int;
+    } finally {
+      db.close();
+    }
+  });
+}
+
 /// Whether the loaded library reports a SQLCipher version.
 bool sqlcipherAvailable() {
   final db = sqlite3.openInMemory();
@@ -109,10 +123,10 @@ void encryptPlaintextCopy(String plainPath, String targetPath, String hex) {
         'The SQLite library in this build does not support encryption.',
       );
     }
-    final userVersion = db.select('PRAGMA main.user_version').first.values
-        .first! as int;
-    final applicationId = db.select('PRAGMA main.application_id').first.values
-        .first! as int;
+    final userVersion =
+        db.select('PRAGMA main.user_version').first.values.first! as int;
+    final applicationId =
+        db.select('PRAGMA main.application_id').first.values.first! as int;
     db.execute(
       'ATTACH DATABASE ${_sqlText(targetPath)} AS enc '
       "KEY ${_sqlText("x'$hex'")}",
@@ -130,10 +144,12 @@ void encryptPlaintextCopy(String plainPath, String targetPath, String hex) {
         .map((r) => r['name']! as String)
         .toList();
     for (final table in tables) {
-      final a =
-          db.select('SELECT count(*) AS c FROM main.${_ident(table)}').first['c'];
-      final b =
-          db.select('SELECT count(*) AS c FROM enc.${_ident(table)}').first['c'];
+      final a = db
+          .select('SELECT count(*) AS c FROM main.${_ident(table)}')
+          .first['c'];
+      final b = db
+          .select('SELECT count(*) AS c FROM enc.${_ident(table)}')
+          .first['c'];
       if (a != b) {
         throw StateError('Row count differs in $table: $a vs $b');
       }

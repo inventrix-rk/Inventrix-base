@@ -13,7 +13,7 @@ void main() {
     test('finds a product by its barcode', () async {
       final soap = await f.addPosProduct(barcode: '8901234567890');
       final r = await f.lookup('8901234567890', format: ScanFormat.ean13);
-      final found = r.valueOrNull! as ScanFound;
+      final found = r.valueOrNull as ScanFound;
       expect(found.product.id, soap.id);
       expect(found.available.toDecimalString(), '10');
     });
@@ -21,14 +21,14 @@ void main() {
     test('finds a product by its SKU, in any case', () async {
       final soap = await f.addPosProduct(sku: 'SOAP-1');
       final r = await f.lookup('soap-1');
-      expect((r.valueOrNull! as ScanFound).product.id, soap.id);
+      expect((r.valueOrNull as ScanFound).product.id, soap.id);
     });
 
     test('a barcode match wins over a SKU match', () async {
       final bySku = await f.addPosProduct(name: 'A', sku: 'ABCD1234');
       final byBarcode = await f.addPosProduct(name: 'B', barcode: 'ABCD1234');
       final r = await f.lookup('ABCD1234');
-      expect((r.valueOrNull! as ScanFound).product.id, byBarcode.id);
+      expect((r.valueOrNull as ScanFound).product.id, byBarcode.id);
       expect(bySku.id, isNot(byBarcode.id));
     });
 
@@ -40,14 +40,14 @@ void main() {
         'https://x.test/p?sku=P-000042',
       ]) {
         final r = await f.lookup(qr, format: ScanFormat.qr);
-        expect((r.valueOrNull! as ScanFound).product.id, soap.id, reason: qr);
+        expect((r.valueOrNull as ScanFound).product.id, soap.id, reason: qr);
       }
     });
 
     test('UPC-A scanned as EAN-13 still finds the product', () async {
       final soap = await f.addPosProduct(barcode: '042100005264');
       final r = await f.lookup('0042100005264', format: ScanFormat.ean13);
-      expect((r.valueOrNull! as ScanFound).product.id, soap.id);
+      expect((r.valueOrNull as ScanFound).product.id, soap.id);
     });
 
     test('an unknown barcode is reported with the code', () async {
@@ -93,7 +93,7 @@ void main() {
     test(
       'gives a product without a barcode its barcode, nothing else changes',
       () async {
-        final soap = await f.addPosProduct();
+        final soap = await f.addPosProduct(selling: '50');
         final r = await assign(soap.id, ' 8901234567890 ');
         final updated = r.valueOrNull!;
         expect(updated.barcode, '8901234567890');

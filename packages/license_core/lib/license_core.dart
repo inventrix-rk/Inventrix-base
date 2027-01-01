@@ -10,3 +10,5 @@ export 'src/policy.dart';
 export 'src/pricing.dart';
 export 'src/release.dart';
 export 'src/signing.dart';
+export 'src/updates.dart';
+export 'src/version.dart';

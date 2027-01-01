@@ -1,9 +1,16 @@
+import '../core/database/database_test_helpers.dart';
+import '../support/fakes.dart';
+import 'data_test_support.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/database/drift_transaction_runner.dart';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/features/credit/data/repositories/drift_credit_defaults_repository.dart';
 import 'package:inventrix/features/credit/data/repositories/drift_credit_repository.dart';
 import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
+import 'package:inventrix/features/payments/domain/entities/payment_plan.dart';
+import 'package:inventrix/features/payments/domain/services/payment_plan_recorder.dart';
+import 'package:inventrix/features/sales/domain/usecases/post_sale_with_payments.dart';
 import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
 import 'package:inventrix/features/credit/domain/services/credit_limit_resolver.dart';
 import 'package:inventrix/features/customers/data/repositories/drift_customer_repository.dart';
@@ -18,11 +25,9 @@ import 'package:inventrix/features/payments/data/repositories/drift_payment_meth
 import 'package:inventrix/features/payments/data/repositories/drift_payment_repository.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/payments/domain/entities/payment_inputs.dart';
-import 'package:inventrix/features/payments/domain/entities/payment_plan.dart';
 import 'package:inventrix/features/payments/domain/services/allocation_checker.dart';
 import 'package:inventrix/features/payments/domain/services/invoice_ledger.dart';
 import 'package:inventrix/features/payments/domain/services/party_directory.dart';
-import 'package:inventrix/features/payments/domain/services/payment_plan_recorder.dart';
 import 'package:inventrix/features/payments/domain/usecases/get_party_balance.dart';
 import 'package:inventrix/features/payments/domain/usecases/record_payment.dart';
 import 'package:inventrix/features/payments/domain/usecases/record_refund.dart';
@@ -33,7 +38,6 @@ import 'package:inventrix/features/sales/domain/entities/sales_input.dart';
 import 'package:inventrix/features/sales/domain/services/sales_line_builder.dart';
 import 'package:inventrix/features/sales/domain/services/sales_stock_check.dart';
 import 'package:inventrix/features/sales/domain/usecases/post_sale.dart';
-import 'package:inventrix/features/sales/domain/usecases/post_sale_with_payments.dart';
 import 'package:inventrix/features/sales/domain/usecases/post_walk_in_sale.dart';
 import 'package:inventrix/features/sales/domain/usecases/save_sales_draft.dart';
 import 'package:inventrix/features/suppliers/data/repositories/drift_supplier_repository.dart';
@@ -41,10 +45,6 @@ import 'package:inventrix/shared/data/drift_audit_log_repository.dart';
 import 'package:inventrix/shared/data/drift_document_sequence_repository.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
-
-import '../core/database/database_test_helpers.dart';
-import '../support/fakes.dart';
-import 'data_test_support.dart';
 
 /// The built-in walk-in customer on a real in-memory SQLite database.
 /// (Written without a Flutter SDK: not yet executed.)
@@ -78,7 +78,7 @@ void main() {
       SalesDraftInput(
         customerId: customer,
         invoiceDate: DateTime.utc(2026, 1, 2),
-        lines: const [
+        lines: [
           SalesLineInput(productId: 'p1', quantity: '3', unitPrice: '10'),
         ],
       ),

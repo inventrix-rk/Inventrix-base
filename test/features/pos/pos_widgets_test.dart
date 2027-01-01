@@ -8,6 +8,7 @@ import 'package:inventrix/features/pos/presentation/widgets/pos_totals_card.dart
 import 'package:inventrix/features/pos/presentation/widgets/receipt_preview.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_input.dart';
 import 'package:inventrix/features/sales/domain/services/invoice_tax_summary.dart';
+import 'package:inventrix/features/sales/domain/entities/sales_totals.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/data_test_support.dart' show product;
@@ -77,7 +78,7 @@ void main() {
   testWidgets('cart tiles call back for plus, minus, remove and edit', (
     tester,
   ) async {
-    final p = product();
+    final p = product(id: 'p1', name: 'Hammer');
     final calls = <String>[];
     await tester.pumpWidget(
       host(
@@ -86,7 +87,7 @@ void main() {
           child: PosCartList(
             lines: [
               PosCartLine(
-                input: const SalesLineInput(productId: 'p1', quantity: '2'),
+                input: SalesLineInput(productId: 'p1', quantity: '2'),
                 product: p,
               ),
             ],

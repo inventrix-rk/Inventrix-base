@@ -8,5 +8,7 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         LicensingChannel(applicationContext)
             .register(flutterEngine.dartExecutor.binaryMessenger)
+        InstallerChannel(applicationContext)
+            .register(flutterEngine.dartExecutor.binaryMessenger)
     }
 }

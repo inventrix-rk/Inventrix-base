@@ -1,22 +1,29 @@
+import '../support/fakes.dart';
+import 'data_test_support.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:inventrix/core/database/drift_transaction_runner.dart';
 import 'package:inventrix/core/errors/failure.dart';
 import 'package:inventrix/core/result/result.dart';
 import 'package:inventrix/features/credit/data/repositories/drift_credit_defaults_repository.dart';
-import 'package:inventrix/features/credit/data/repositories/drift_credit_report_repository.dart';
-import 'package:inventrix/features/credit/data/repositories/drift_credit_repository.dart';
-import 'package:inventrix/features/credit/domain/entities/credit_check.dart';
-import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
-import 'package:inventrix/features/credit/domain/entities/effective_credit_limit.dart';
-import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
-import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
 import 'package:inventrix/features/credit/domain/services/credit_limit_resolver.dart';
 import 'package:inventrix/features/credit/domain/usecases/default_credit_limits.dart';
+import 'package:inventrix/features/credit/domain/entities/effective_credit_limit.dart';
+import 'package:inventrix/features/credit/data/repositories/drift_credit_repository.dart';
+import 'package:inventrix/features/credit/domain/entities/credit_check.dart';
+import 'package:inventrix/features/credit/data/repositories/drift_credit_report_repository.dart';
+import 'package:inventrix/features/credit/domain/entities/credit_override.dart';
 import 'package:inventrix/features/credit/domain/usecases/get_credit_exposure.dart';
+import 'package:inventrix/features/credit/presentation/bloc/posting_terms_cubit.dart';
+import 'package:inventrix/features/credit/domain/services/credit_enforcer.dart';
+import 'package:inventrix/features/payments/domain/entities/payment_plan.dart';
+import 'package:inventrix/features/payments/domain/services/payment_plan_recorder.dart';
+import 'package:inventrix/features/purchases/domain/usecases/post_purchase_with_payments.dart';
+import 'package:inventrix/features/sales/domain/usecases/post_sale_with_payments.dart';
+import 'package:inventrix/features/credit/domain/services/credit_limit_guard.dart';
 import 'package:inventrix/features/credit/domain/usecases/get_party_credit_summary.dart';
 import 'package:inventrix/features/credit/domain/usecases/set_credit_limit.dart';
 import 'package:inventrix/features/credit/presentation/bloc/party_credit_cubit.dart';
-import 'package:inventrix/features/credit/presentation/bloc/posting_terms_cubit.dart';
 import 'package:inventrix/features/customers/data/repositories/drift_customer_repository.dart';
 import 'package:inventrix/features/customers/domain/entities/customer.dart';
 import 'package:inventrix/features/inventory/data/repositories/drift_inventory_repository.dart';
@@ -27,12 +34,10 @@ import 'package:inventrix/features/payments/data/repositories/drift_payment_repo
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
 import 'package:inventrix/features/payments/domain/entities/payment_filter.dart';
 import 'package:inventrix/features/payments/domain/entities/payment_inputs.dart';
-import 'package:inventrix/features/payments/domain/entities/payment_plan.dart';
 import 'package:inventrix/features/payments/domain/services/allocation_checker.dart';
 import 'package:inventrix/features/payments/domain/services/allocation_planner.dart';
 import 'package:inventrix/features/payments/domain/services/invoice_ledger.dart';
 import 'package:inventrix/features/payments/domain/services/party_directory.dart';
-import 'package:inventrix/features/payments/domain/services/payment_plan_recorder.dart';
 import 'package:inventrix/features/payments/domain/usecases/get_party_balance.dart';
 import 'package:inventrix/features/payments/domain/usecases/record_payment.dart';
 import 'package:inventrix/features/payments/domain/usecases/record_refund.dart';
@@ -41,7 +46,6 @@ import 'package:inventrix/features/purchases/data/repositories/drift_purchase_re
 import 'package:inventrix/features/purchases/domain/entities/purchase_input.dart';
 import 'package:inventrix/features/purchases/domain/services/purchase_line_builder.dart';
 import 'package:inventrix/features/purchases/domain/usecases/post_purchase.dart';
-import 'package:inventrix/features/purchases/domain/usecases/post_purchase_with_payments.dart';
 import 'package:inventrix/features/purchases/domain/usecases/save_purchase_draft.dart';
 import 'package:inventrix/features/returns/data/repositories/drift_return_repository.dart';
 import 'package:inventrix/features/returns/domain/entities/return_document.dart';
@@ -51,7 +55,6 @@ import 'package:inventrix/features/sales/domain/entities/sales_input.dart';
 import 'package:inventrix/features/sales/domain/services/sales_line_builder.dart';
 import 'package:inventrix/features/sales/domain/services/sales_stock_check.dart';
 import 'package:inventrix/features/sales/domain/usecases/post_sale.dart';
-import 'package:inventrix/features/sales/domain/usecases/post_sale_with_payments.dart';
 import 'package:inventrix/features/sales/domain/usecases/save_sales_draft.dart';
 import 'package:inventrix/features/suppliers/data/repositories/drift_supplier_repository.dart';
 import 'package:inventrix/features/suppliers/domain/entities/supplier.dart';
@@ -64,9 +67,6 @@ import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
 import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/domain/value_objects/quantity.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
-
-import '../support/fakes.dart';
-import 'data_test_support.dart';
 
 /// Keeps every entry it is given (the legacy table drops reason/metadata, the
 /// production hash-chained recorder stores them).
@@ -148,8 +148,8 @@ void main() {
     final r = await saveSale(
       SalesDraftInput(
         customerId: customer,
-        invoiceDate: DateTime.utc(2026, 2),
-        dueDate: DateTime.utc(2026, 3),
+        invoiceDate: DateTime.utc(2026, 2, 1),
+        dueDate: DateTime.utc(2026, 3, 1),
         lines: [
           SalesLineInput(productId: 'p1', quantity: '$qty', unitPrice: '10'),
         ],
@@ -162,8 +162,8 @@ void main() {
     final r = await savePurchase(
       PurchaseDraftInput(
         supplierId: 's1',
-        invoiceDate: DateTime.utc(2026, 2),
-        dueDate: DateTime.utc(2026, 3),
+        invoiceDate: DateTime.utc(2026, 2, 1),
+        dueDate: DateTime.utc(2026, 3, 1),
         lines: [
           PurchaseLineInput(productId: 'p1', quantity: '$qty', unitPrice: '10'),
         ],
@@ -535,8 +535,8 @@ void main() {
     test('walk-in sales have no customer and no limit', () async {
       final r = await saveSale(
         SalesDraftInput(
-          invoiceDate: DateTime.utc(2026, 2),
-          lines: const [
+          invoiceDate: DateTime.utc(2026, 2, 1),
+          lines: [
             SalesLineInput(productId: 'p1', quantity: '10', unitPrice: '10'),
           ],
         ),
@@ -733,7 +733,7 @@ void main() {
               sku: line.sku,
               unitSymbol: 'pcs',
               unitDecimalPlaces: 0,
-              quantity: const Quantity.fromMilli(4000),
+              quantity: Quantity.fromMilli(4000),
               net: inr(40),
               tax: inr(0),
               restocked: false,
@@ -1237,8 +1237,8 @@ void main() {
     final r = await saveSale(
       SalesDraftInput(
         customerId: customer,
-        invoiceDate: DateTime.utc(2026, 2),
-        dueDate: DateTime.utc(2026, 3),
+        invoiceDate: DateTime.utc(2026, 2, 1),
+        dueDate: DateTime.utc(2026, 3, 1),
         lines: [
           SalesLineInput(productId: 'p1', quantity: '$qty', unitPrice: price),
         ],
@@ -1680,8 +1680,8 @@ void main() {
     test('a sale without a customer cannot take payments', () async {
       final r = await saveSale(
         SalesDraftInput(
-          invoiceDate: DateTime.utc(2026, 2),
-          lines: const [
+          invoiceDate: DateTime.utc(2026, 2, 1),
+          lines: [
             SalesLineInput(productId: 'p1', quantity: '1', unitPrice: '10'),
           ],
         ),
@@ -1926,7 +1926,7 @@ void main() {
       await limit(PartyType.customer, 'c1', '5000');
       await postSaleWith(await sale(300));
       final cubit = await terms(2500);
-      const cash = 'pm-cash';
+      final cash = 'pm-cash';
       await cubit.setAmount(cash, '500');
       expect(cubit.state.paid, inr(500));
       expect(cubit.state.credit, inr(2000));

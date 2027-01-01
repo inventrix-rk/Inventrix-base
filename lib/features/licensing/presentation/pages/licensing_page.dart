@@ -231,9 +231,14 @@ class _LicensingPageState extends State<LicensingPage> {
               const Divider(height: 32),
               Text('Updates', style: heading),
               const Text(
-                'Updates are never installed automatically. Download the '
-                'release file and package from the RKInventrix website.',
+                'Updates are never installed automatically. Check online, or '
+                'verify files you downloaded from the RKInventrix website.',
               ),
+              FilledButton.tonal(
+                onPressed: () => context.go(RoutePaths.update),
+                child: const Text('Check for updates'),
+              ),
+              const SizedBox(height: 8),
               if (state.release != null)
                 row(
                   'Version ${state.release!.version} '

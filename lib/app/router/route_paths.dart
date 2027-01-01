@@ -23,6 +23,9 @@ abstract final class RoutePaths {
   static const String backup = '/more/backup';
   static const String license = '/more/license';
 
+  /// Available update; also shown while one is required.
+  static const String update = '/more/update';
+
   /// The Import & Export Center and its steps.
   static const String data = '/more/data';
   static const String dataSimple = '/more/data/simple';

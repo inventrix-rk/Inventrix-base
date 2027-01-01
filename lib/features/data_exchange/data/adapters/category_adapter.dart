@@ -1,4 +1,5 @@
 import 'package:inventrix/core/result/result.dart';
+import 'package:inventrix/core/validators/field_errors.dart';
 import 'package:inventrix/features/categories/domain/entities/category.dart';
 import 'package:inventrix/features/categories/domain/repositories/category_repository.dart';
 import 'package:inventrix/features/categories/domain/usecases/archive_category.dart';
@@ -8,6 +9,7 @@ import 'package:inventrix/features/categories/domain/usecases/update_category.da
 import 'package:inventrix/features/data_exchange/data/adapters/adapter_support.dart';
 import 'package:inventrix/features/data_exchange/domain/entities/data_record.dart';
 import 'package:inventrix/features/data_exchange/domain/entities/dataset_spec.dart';
+import 'package:inventrix/features/data_exchange/domain/entities/import_models.dart';
 import 'package:inventrix/features/data_exchange/domain/services/dataset_adapter.dart';
 
 /// Product categories. Business key: the name.
@@ -112,7 +114,7 @@ final class CategoryAdapter implements DatasetAdapter {
   ) async {
     final name = (values['name'] ?? '').trim();
     final description = (values['description'] ?? '').trim();
-    final errors = validateCategoryFields(name, description);
+    final FieldErrors errors = validateCategoryFields(name, description);
     final failure = errors.isEmpty ? null : errors.toFailure();
     final status = canonicalStatus(
       values['status'] ?? '',

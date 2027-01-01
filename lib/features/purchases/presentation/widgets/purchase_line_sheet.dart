@@ -1,10 +1,11 @@
+import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:inventrix/app/theme/app_dimensions.dart';
 import 'package:inventrix/features/products/domain/entities/product.dart';
 import 'package:inventrix/features/products/domain/entities/unit_of_measure.dart';
 import 'package:inventrix/features/purchases/domain/entities/purchase_input.dart';
 import 'package:inventrix/shared/domain/value_objects/currency_config.dart';
 import 'package:inventrix/shared/domain/value_objects/discount.dart';
-import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:inventrix/shared/presentation/widgets/app_button.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Validates and stores a line; returns field errors (empty = accepted).

@@ -62,3 +62,5 @@ jobs:
       - run: flutter config --enable-windows-desktop
       - run: flutter pub get
       - run: flutter build windows --debug
+      # The updater script, run with real Windows PowerShell.
+      - run: flutter test test/features/updates/windows_update_installer_test.dart

@@ -50,7 +50,7 @@ final class DriftCreditReportRepository implements CreditReportRepository {
         ],
       ).getSingle();
       final money = await _db.customSelect(
-        "SELECT COALESCE(SUM(CASE kind WHEN 'payment' THEN amount_minor "
+        'SELECT COALESCE(SUM(CASE kind WHEN \'payment\' THEN amount_minor '
         'ELSE -amount_minor END), 0) AS net_minor '
         'FROM payments '
         "WHERE party_type = 'customer' AND payment_date >= ? "

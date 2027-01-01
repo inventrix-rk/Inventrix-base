@@ -7,6 +7,7 @@ import 'package:inventrix/core/database/app_database.dart';
 import 'package:inventrix/core/database/database_session.dart';
 import 'package:inventrix/core/database/encrypted_database_opener.dart';
 import 'package:inventrix/core/database/license_write_guard.dart';
+import 'package:inventrix/core/database/migration_safety.dart';
 import 'package:inventrix/core/database/sqlcipher_gateway_impl.dart';
 import 'package:inventrix/core/security/secret_store.dart';
 import 'package:inventrix/core/security/secure_storage_secret_store.dart';
@@ -18,6 +19,8 @@ import 'package:inventrix/features/backup/domain/usecases/recover_restore.dart';
 import 'package:inventrix/features/customers/domain/usecases/ensure_walk_in_customer.dart';
 import 'package:inventrix/features/licensing/domain/services/license_service.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dart';
+import 'package:inventrix/features/updates/domain/update_service.dart';
+import 'package:inventrix/features/updates/presentation/bloc/update_cubit.dart';
 import 'package:logging/logging.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -48,12 +51,20 @@ final class InventrixRuntime extends ChangeNotifier implements AppRuntime {
     GetIt? locator,
     Future<DatabaseOpening> Function()? openDatabase,
     this.license,
+    this.updates,
+    this.updateScreen,
   }) : _locator = locator ?? getIt,
        _openDatabase = openDatabase ?? _openSecureDatabase;
 
   /// Licence of this installation; outlives restores. `null` disables
   /// licensing (tests and platforms that are not sold).
   final LicenseService? license;
+
+  /// Release information; outlives restores, like [license].
+  final UpdateService? updates;
+
+  /// Controller of the update screen; set before [start].
+  UpdateCubit? updateScreen;
 
   final GetIt _locator;
   final Future<DatabaseOpening> Function() _openDatabase;
@@ -110,24 +121,47 @@ final class InventrixRuntime extends ChangeNotifier implements AppRuntime {
       _failureMessage = null;
       if (!restartInProcess) {
         await license?.load();
+        // A required update already known applies offline too.
+        await updates?.load();
       }
       // Unlock (or create, or migrate) the encrypted database first. This
       // never deletes or resets anything when the key is missing or wrong.
       final opening = await _openDatabase();
+      // Before a schema upgrade, keep a copy to go back to.
+      await opening.safety?.preserve();
       await configureDependencies(
         locator: _locator,
         runtime: this,
         session: opening.session,
         license: license,
+        updates: updates,
+        updateScreen: updateScreen,
       );
-      await _locator<AppDatabase>().initialize();
-      await opening.assertEncryptedOnDisk();
+      try {
+        await _locator<AppDatabase>().initialize();
+        await opening.assertEncryptedOnDisk();
+      } on Object {
+        if (opening.safety?.active ?? false) {
+          await closeDatabase();
+          await opening.safety!.rollback();
+          _failureMessage =
+              'Your data could not be converted for this version, so it was '
+              'left as it was. Free some storage space and restart the app, '
+              'or contact support. Do not uninstall the app.';
+        }
+        rethrow;
+      }
+      await opening.safety?.commit();
       try {
         // The built-in customer of counter sales. Created only when missing.
         await _locator<EnsureWalkInCustomer>()();
       } on Object catch (error, stackTrace) {
         // The sales form creates it on demand too; never block start-up.
-        _log.warning('Could not prepare the walk-in customer', error, stackTrace);
+        _log.warning(
+          'Could not prepare the walk-in customer',
+          error,
+          stackTrace,
+        );
       }
       // From here on, business changes need a valid licence.
       if (license != null) {
@@ -158,6 +192,15 @@ final class InventrixRuntime extends ChangeNotifier implements AppRuntime {
       _phase = RuntimePhase.failed;
       notifyListeners();
       rethrow;
+    }
+  }
+
+  /// Closes the database cleanly, for example before the updater takes over.
+  Future<void> closeDatabase() async {
+    try {
+      await _locator<AppDatabase>().close().timeout(const Duration(seconds: 5));
+    } on Object catch (error, stackTrace) {
+      _log.warning('Could not close the database', error, stackTrace);
     }
   }
 
@@ -202,7 +245,11 @@ final class DatabaseOpening {
   const DatabaseOpening({
     required this.session,
     required this.assertEncryptedOnDisk,
+    this.safety,
   });
+
+  /// Protects the data across a schema upgrade.
+  final MigrationSafety? safety;
 
   /// Where the database lives and its key.
   final DatabaseSession session;
@@ -223,5 +270,10 @@ Future<DatabaseOpening> _openSecureDatabase() async {
   return DatabaseOpening(
     session: session,
     assertEncryptedOnDisk: opener.assertEncryptedOnDisk,
+    safety: MigrationSafety(
+      path: session.path,
+      targetVersion: AppDatabase.currentSchemaVersion,
+      readVersion: () => readSchemaVersion(session.path, session.key),
+    ),
   );
 }

@@ -89,9 +89,9 @@ final Map<String, List<_Rule>> kRowRules = {
   ],
   'product_classifications': [
     (r) => [
-      if (r['classification_system']?.toString().trim().isEmpty ?? true)
+      if ((r['classification_system']?.toString().trim().isEmpty ?? true))
         const RuleViolation('classification_system', 'A value is required.'),
-      if (r['classification_code']?.toString().trim().isEmpty ?? true)
+      if ((r['classification_code']?.toString().trim().isEmpty ?? true))
         const RuleViolation('classification_code', 'A value is required.'),
     ],
   ],

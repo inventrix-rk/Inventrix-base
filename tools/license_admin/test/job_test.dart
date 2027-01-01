@@ -13,8 +13,7 @@ final _refused = throwsA(isA<AdminException>());
 
 /// Made by the website's own code and test keys (see tests/base-files.test.mjs
 /// in the website repository), so this also checks that both sides agree.
-String _panelJob() =>
-    File('test/fixtures/panel_job.json').readAsStringSync();
+String _panelJob() => File('test/fixtures/panel_job.json').readAsStringSync();
 
 String _changed(Map<String, Object?> changes) => jsonEncode({
   ...jsonDecode(_panelJob()) as Map<String, Object?>,
@@ -79,33 +78,36 @@ void main() {
     expect(renewed.supportEnd, DateTime.utc(2029, 1, 10));
   });
 
-  test('reconcile reports what the panel is missing or has differently', () async {
-    final license = await run(IssuanceJob.parse(_panelJob()));
-    final record = vault.readLedger().single;
-    String backup(List<Map<String, Object?>> licenses) => jsonEncode({
-      'format': 'inventrix-panel-backup',
-      'version': 1,
-      'licenses': licenses,
-    });
-    final same = {
-      'id': license.licenseId,
-      'customerId': 'cust1',
-      'status': 'active',
-      'signedLicense': record['file'],
-    };
-    expect(reconcile(vault.readLedger(), backup([same])), isEmpty);
-    expect(
-      reconcile(vault.readLedger(), backup([])).single,
-      contains('not in the panel'),
-    );
-    expect(
-      reconcile(
-        vault.readLedger(),
-        backup([
-          {...same, 'status': 'superseded'},
-        ]),
-      ).single,
-      contains('panel says superseded'),
-    );
-  });
+  test(
+    'reconcile reports what the panel is missing or has differently',
+    () async {
+      final license = await run(IssuanceJob.parse(_panelJob()));
+      final record = vault.readLedger().single;
+      String backup(List<Map<String, Object?>> licenses) => jsonEncode({
+        'format': 'inventrix-panel-backup',
+        'version': 1,
+        'licenses': licenses,
+      });
+      final same = {
+        'id': license.licenseId,
+        'customerId': 'cust1',
+        'status': 'active',
+        'signedLicense': record['file'],
+      };
+      expect(reconcile(vault.readLedger(), backup([same])), isEmpty);
+      expect(
+        reconcile(vault.readLedger(), backup([])).single,
+        contains('not in the panel'),
+      );
+      expect(
+        reconcile(
+          vault.readLedger(),
+          backup([
+            {...same, 'status': 'superseded'},
+          ]),
+        ).single,
+        contains('panel says superseded'),
+      );
+    },
+  );
 }

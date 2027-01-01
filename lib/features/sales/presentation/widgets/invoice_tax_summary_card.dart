@@ -87,7 +87,9 @@ class InvoiceTaxSummaryCard extends StatelessWidget {
               row(
                 [
                   r.name,
-                  if (r.rateBasisPoints == null) 'Fixed' else InvoiceLayout.percent(r.rateBasisPoints!),
+                  r.rateBasisPoints == null
+                      ? 'Fixed'
+                      : InvoiceLayout.percent(r.rateBasisPoints!),
                   formatter.format(minor(r.taxableMinor)),
                   formatter.format(minor(r.amountMinor)),
                 ],
@@ -107,7 +109,9 @@ class InvoiceTaxSummaryCard extends StatelessWidget {
             row(
               [
                 'Total tax',
-                if (summary.effectiveRateBasisPoints == null) '' else InvoiceLayout.percent(summary.effectiveRateBasisPoints!),
+                summary.effectiveRateBasisPoints == null
+                    ? ''
+                    : InvoiceLayout.percent(summary.effectiveRateBasisPoints!),
                 formatter.format(minor(summary.taxableMinor)),
                 formatter.format(tax),
               ],

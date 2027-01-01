@@ -1,3 +1,10 @@
+import 'package:inventrix/features/sales/presentation/widgets/walk_in_payment_dialog.dart';
+import 'package:inventrix/features/credit/presentation/widgets/posting_terms_dialog.dart';
+import 'package:inventrix/features/payments/domain/entities/party_type.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:inventrix/features/payments/presentation/widgets/invoice_settlement_card.dart';
+import 'package:inventrix/features/returns/presentation/widgets/invoice_returns_card.dart';
+import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
@@ -5,24 +12,17 @@ import 'package:inventrix/app/theme/app_dimensions.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/app/theme/app_theme_extensions.dart';
 import 'package:inventrix/core/formatters/money_formatter.dart';
-import 'package:inventrix/features/credit/presentation/widgets/posting_terms_dialog.dart';
-import 'package:inventrix/features/payments/domain/entities/party_type.dart';
-import 'package:inventrix/features/payments/presentation/widgets/invoice_settlement_card.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
-import 'package:inventrix/features/returns/presentation/widgets/invoice_returns_card.dart';
 import 'package:inventrix/features/sales/domain/entities/sales_invoice.dart';
-import 'package:inventrix/features/sales/domain/services/invoice_layout.dart';
 import 'package:inventrix/features/sales/presentation/bloc/sales_detail_cubit.dart';
 import 'package:inventrix/features/sales/presentation/widgets/date_text.dart';
+import 'package:inventrix/features/sales/domain/services/invoice_layout.dart';
 import 'package:inventrix/features/sales/presentation/widgets/invoice_lines_list.dart';
 import 'package:inventrix/features/sales/presentation/widgets/invoice_tax_summary_card.dart';
 import 'package:inventrix/features/sales/presentation/widgets/sales_status_chip.dart';
 import 'package:inventrix/features/sales/presentation/widgets/sales_totals_card.dart';
-import 'package:inventrix/features/sales/presentation/widgets/walk_in_payment_dialog.dart';
 import 'package:inventrix/shared/domain/enums/document_status.dart';
-import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
-import 'package:material_ui/material_ui.dart';
 
 /// A sale invoice with its workflow actions: edit, submit, approve,
 /// post, cancel and void.

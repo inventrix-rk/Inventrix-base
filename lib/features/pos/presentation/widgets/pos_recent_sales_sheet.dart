@@ -4,6 +4,7 @@ import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/features/pos/presentation/bloc/pos_checkout_cubit.dart';
 import 'package:inventrix/features/pos/presentation/bloc/pos_reprint_cubit.dart';
 import 'package:inventrix/features/pos/presentation/widgets/receipt_preview.dart';
+import 'package:inventrix/shared/domain/value_objects/money.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
 import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:material_ui/material_ui.dart';

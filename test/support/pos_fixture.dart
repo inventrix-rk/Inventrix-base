@@ -12,9 +12,9 @@ import 'package:inventrix/features/payments/domain/services/payment_plan_recorde
 import 'package:inventrix/features/payments/domain/usecases/record_payment.dart';
 import 'package:inventrix/features/pos/domain/entities/pos_saved_receipt.dart';
 import 'package:inventrix/features/pos/domain/entities/pos_settings.dart';
+import 'package:inventrix/features/pos/domain/repositories/pos_receipt_repository.dart';
 import 'package:inventrix/features/pos/domain/printing/receipt_printing.dart';
 import 'package:inventrix/features/pos/domain/receipt/receipt_document.dart';
-import 'package:inventrix/features/pos/domain/repositories/pos_receipt_repository.dart';
 import 'package:inventrix/features/pos/domain/repositories/pos_settings_repository.dart';
 import 'package:inventrix/features/pos/domain/usecases/lookup_scanned_product.dart';
 import 'package:inventrix/features/pos/domain/usecases/post_pos_sale.dart';

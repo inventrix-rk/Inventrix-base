@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ChangeNotifier;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +21,17 @@ import 'package:inventrix/features/audit/presentation/pages/audit_event_page.dar
 import 'package:inventrix/features/audit/presentation/pages/audit_integrity_page.dart';
 import 'package:inventrix/features/audit/presentation/pages/audit_log_page.dart';
 import 'package:inventrix/features/auditor_exports/domain/usecases/generate_auditor_export.dart';
+import 'package:inventrix/features/credit/presentation/bloc/credit_exposure_cubit.dart';
+import 'package:inventrix/features/data_exchange/domain/services/dataset_registry.dart';
+import 'package:inventrix/features/data_exchange/interchange/presentation/bloc/interchange_cubit.dart';
+import 'package:inventrix/features/data_exchange/interchange/presentation/pages/interchange_page.dart';
+import 'package:inventrix/features/data_exchange/presentation/bloc/data_center_cubit.dart';
+import 'package:inventrix/features/data_exchange/presentation/bloc/data_export_cubit.dart';
+import 'package:inventrix/features/data_exchange/presentation/bloc/data_import_cubit.dart';
+import 'package:inventrix/features/data_exchange/presentation/pages/data_center_page.dart';
+import 'package:inventrix/features/data_exchange/presentation/pages/data_export_page.dart';
+import 'package:inventrix/features/data_exchange/presentation/pages/data_history_page.dart';
+import 'package:inventrix/features/data_exchange/presentation/pages/data_import_page.dart';
 import 'package:inventrix/features/auditor_exports/presentation/bloc/export_history_cubit.dart';
 import 'package:inventrix/features/auditor_exports/presentation/bloc/export_wizard_cubit.dart';
 import 'package:inventrix/features/auditor_exports/presentation/pages/export_detail_page.dart';
@@ -31,7 +43,6 @@ import 'package:inventrix/features/backup/presentation/bloc/backup_event.dart';
 import 'package:inventrix/features/backup/presentation/pages/backup_page.dart';
 import 'package:inventrix/features/categories/presentation/bloc/category_cubit.dart';
 import 'package:inventrix/features/categories/presentation/pages/categories_page.dart';
-import 'package:inventrix/features/credit/presentation/bloc/credit_exposure_cubit.dart';
 import 'package:inventrix/features/credit/presentation/bloc/default_credit_limits_cubit.dart';
 import 'package:inventrix/features/credit/presentation/bloc/party_credit_cubit.dart';
 import 'package:inventrix/features/credit/presentation/pages/default_credit_limits_page.dart';
@@ -45,16 +56,6 @@ import 'package:inventrix/features/customers/presentation/pages/customers_page.d
 import 'package:inventrix/features/dashboard/presentation/bloc/dashboard_bloc.dart';
 import 'package:inventrix/features/dashboard/presentation/bloc/dashboard_event.dart';
 import 'package:inventrix/features/dashboard/presentation/pages/dashboard_page.dart';
-import 'package:inventrix/features/data_exchange/domain/services/dataset_registry.dart';
-import 'package:inventrix/features/data_exchange/interchange/presentation/bloc/interchange_cubit.dart';
-import 'package:inventrix/features/data_exchange/interchange/presentation/pages/interchange_page.dart';
-import 'package:inventrix/features/data_exchange/presentation/bloc/data_center_cubit.dart';
-import 'package:inventrix/features/data_exchange/presentation/bloc/data_export_cubit.dart';
-import 'package:inventrix/features/data_exchange/presentation/bloc/data_import_cubit.dart';
-import 'package:inventrix/features/data_exchange/presentation/pages/data_center_page.dart';
-import 'package:inventrix/features/data_exchange/presentation/pages/data_export_page.dart';
-import 'package:inventrix/features/data_exchange/presentation/pages/data_history_page.dart';
-import 'package:inventrix/features/data_exchange/presentation/pages/data_import_page.dart';
 import 'package:inventrix/features/expenses/presentation/bloc/expense_categories_cubit.dart';
 import 'package:inventrix/features/expenses/presentation/bloc/expense_detail_cubit.dart';
 import 'package:inventrix/features/expenses/presentation/bloc/expense_form_cubit.dart';
@@ -77,12 +78,17 @@ import 'package:inventrix/features/inventory/presentation/pages/inventory_page.d
 import 'package:inventrix/features/inventory/presentation/pages/reconciliation_page.dart';
 import 'package:inventrix/features/inventory/presentation/pages/stock_detail_page.dart';
 import 'package:inventrix/features/inventory/presentation/pages/stock_operation_page.dart';
-import 'package:inventrix/features/licensing/domain/services/license_service.dart';
-import 'package:inventrix/features/licensing/presentation/bloc/license_bloc.dart';
-import 'package:inventrix/features/licensing/presentation/pages/licensing_page.dart';
 import 'package:inventrix/features/onboarding/presentation/pages/intro_page.dart';
 import 'package:inventrix/features/onboarding/presentation/pages/setup_page.dart';
 import 'package:inventrix/features/payments/domain/entities/party_type.dart';
+import 'package:inventrix/features/pos/presentation/bloc/billing_mode_cubit.dart';
+import 'package:inventrix/features/products/presentation/bloc/product_barcode_cubit.dart';
+import 'package:inventrix/features/pos/presentation/bloc/pos_cart_cubit.dart';
+import 'package:inventrix/features/pos/presentation/bloc/pos_checkout_cubit.dart';
+import 'package:inventrix/features/pos/presentation/bloc/pos_reprint_cubit.dart';
+import 'package:inventrix/features/pos/presentation/bloc/pos_settings_cubit.dart';
+import 'package:inventrix/features/pos/presentation/pages/pos_billing_page.dart';
+import 'package:inventrix/features/pos/presentation/pages/pos_settings_page.dart';
 import 'package:inventrix/features/payments/presentation/bloc/balance_cubits.dart';
 import 'package:inventrix/features/payments/presentation/bloc/payment_detail_cubit.dart';
 import 'package:inventrix/features/payments/presentation/bloc/payment_form_cubit.dart';
@@ -93,14 +99,6 @@ import 'package:inventrix/features/payments/presentation/pages/payment_detail_pa
 import 'package:inventrix/features/payments/presentation/pages/payment_form_page.dart';
 import 'package:inventrix/features/payments/presentation/pages/payment_methods_page.dart';
 import 'package:inventrix/features/payments/presentation/pages/payments_page.dart';
-import 'package:inventrix/features/pos/presentation/bloc/billing_mode_cubit.dart';
-import 'package:inventrix/features/pos/presentation/bloc/pos_cart_cubit.dart';
-import 'package:inventrix/features/pos/presentation/bloc/pos_checkout_cubit.dart';
-import 'package:inventrix/features/pos/presentation/bloc/pos_reprint_cubit.dart';
-import 'package:inventrix/features/pos/presentation/bloc/pos_settings_cubit.dart';
-import 'package:inventrix/features/pos/presentation/pages/pos_billing_page.dart';
-import 'package:inventrix/features/pos/presentation/pages/pos_settings_page.dart';
-import 'package:inventrix/features/products/presentation/bloc/product_barcode_cubit.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_bloc.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_detail_cubit.dart';
 import 'package:inventrix/features/products/presentation/bloc/product_event.dart';
@@ -137,14 +135,21 @@ import 'package:inventrix/features/sales/presentation/bloc/sales_form_cubit.dart
 import 'package:inventrix/features/sales/presentation/pages/sales_detail_page.dart';
 import 'package:inventrix/features/sales/presentation/pages/sales_form_page.dart';
 import 'package:inventrix/features/sales/presentation/pages/sales_page.dart';
+import 'package:inventrix/features/licensing/domain/services/license_service.dart';
+import 'package:inventrix/features/licensing/presentation/bloc/license_bloc.dart';
+import 'package:inventrix/features/licensing/presentation/pages/licensing_page.dart';
+import 'package:inventrix/features/updates/domain/update_service.dart';
+import 'package:inventrix/features/updates/presentation/bloc/update_cubit.dart';
+import 'package:inventrix/features/updates/presentation/pages/update_page.dart';
+import 'package:license_core/license_core.dart';
+import 'package:inventrix/features/settings/presentation/legal/legal_content.dart';
+import 'package:inventrix/features/settings/presentation/legal/legal_page.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_state.dart';
 import 'package:inventrix/features/settings/presentation/bloc/tax_rates_cubit.dart';
-import 'package:inventrix/features/settings/presentation/legal/legal_content.dart';
-import 'package:inventrix/features/settings/presentation/legal/legal_page.dart';
 import 'package:inventrix/features/settings/presentation/pages/business_profile_page.dart';
-import 'package:inventrix/features/settings/presentation/pages/invoice_settings_page.dart';
 import 'package:inventrix/features/settings/presentation/pages/numbering_page.dart';
+import 'package:inventrix/features/settings/presentation/pages/invoice_settings_page.dart';
 import 'package:inventrix/features/settings/presentation/pages/regional_settings_page.dart';
 import 'package:inventrix/features/settings/presentation/pages/settings_page.dart';
 import 'package:inventrix/features/settings/presentation/pages/tax_rates_page.dart';
@@ -161,7 +166,6 @@ import 'package:inventrix/features/taxation/presentation/pages/tax_rule_page.dar
 import 'package:inventrix/features/taxation/presentation/pages/tax_settings_page.dart';
 import 'package:inventrix/shared/domain/enums/invoice_kind.dart';
 import 'package:inventrix/shared/presentation/view_status.dart';
-import 'package:license_core/license_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Builds the application [GoRouter].
@@ -226,12 +230,24 @@ abstract final class AppRouter {
       observers: observers,
       redirect: (context, state) {
         final path = state.uri.path;
+        // A required update stops normal work, never access to the data.
+        if (di.isRegistered<UpdateService>() &&
+            di<UpdateService>().status.required) {
+          final open =
+              path == RoutePaths.update ||
+              path == RoutePaths.license ||
+              path == RoutePaths.backup ||
+              path == RoutePaths.data ||
+              path.startsWith('${RoutePaths.data}/');
+          return open ? null : RoutePaths.update;
+        }
         final access = di.isRegistered<LicenseService>()
             ? di<LicenseService>().current.mode
             : AccessMode.full;
         if (access != AccessMode.full) {
           final exit =
               path == RoutePaths.license ||
+              path == RoutePaths.update ||
               path == RoutePaths.backup ||
               path == RoutePaths.data ||
               path.startsWith('${RoutePaths.data}/');
@@ -246,9 +262,12 @@ abstract final class AppRouter {
         }
         return _setupRedirect(di, state);
       },
-      refreshListenable: di.isRegistered<LicenseService>()
-          ? _LicenseListenable(di<LicenseService>().changes)
-          : null,
+      refreshListenable: Listenable.merge([
+        if (di.isRegistered<LicenseService>())
+          _StreamListenable(di<LicenseService>().changes),
+        if (di.isRegistered<UpdateService>())
+          _StreamListenable(di<UpdateService>().changes),
+      ]),
       errorBuilder: (context, state) =>
           NotFoundPage(location: state.uri.toString()),
       routes: [
@@ -553,6 +572,14 @@ abstract final class AppRouter {
                             phase: destination.phase,
                           ),
                         ),
+                    GoRoute(
+                      path: 'update',
+                      name: RouteNames.update,
+                      builder: (context, state) =>
+                          di.isRegistered<UpdateCubit>()
+                          ? UpdatePage(cubit: di<UpdateCubit>())
+                          : const NotFoundPage(location: RoutePaths.update),
+                    ),
                     GoRoute(
                       path: 'license',
                       name: RouteNames.license,
@@ -1209,8 +1236,8 @@ GoRoute _taxList(GetIt di, String path, String name, TaxListKind kind) =>
     );
 
 /// Re-runs the redirect when the licence changes. Lives as long as the app.
-final class _LicenseListenable extends ChangeNotifier {
-  _LicenseListenable(Stream<void> changes) {
+final class _StreamListenable extends ChangeNotifier {
+  _StreamListenable(Stream<void> changes) {
     _subscription = changes.listen((_) => notifyListeners());
   }
 

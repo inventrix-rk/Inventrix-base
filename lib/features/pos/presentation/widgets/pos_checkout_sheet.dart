@@ -34,6 +34,7 @@ Future<bool> showPosCheckoutSheet(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    isDismissible: true,
     enableDrag: false,
     constraints: const BoxConstraints(maxWidth: 640),
     builder: (_) => MultiBlocProvider(
@@ -330,7 +331,7 @@ class _AmountFieldState extends State<_AmountField> {
     label: widget.label,
     enabled: widget.enabled,
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-    inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[0-9.]'))],
+    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
     onChanged: widget.onChanged,
     suffix: TextButton(
       onPressed: widget.enabled ? widget.onExact : null,

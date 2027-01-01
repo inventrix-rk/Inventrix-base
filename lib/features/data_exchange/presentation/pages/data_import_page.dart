@@ -1,10 +1,11 @@
+import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_paths.dart';
 import 'package:inventrix/features/data_exchange/domain/entities/import_models.dart';
 import 'package:inventrix/features/data_exchange/domain/services/dataset_registry.dart';
 import 'package:inventrix/features/data_exchange/presentation/bloc/data_import_cubit.dart';
-import 'package:inventrix/shared/presentation/widgets/app_widgets.dart';
+import 'package:inventrix/shared/presentation/widgets/app_content_width.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The guided import: file, dataset / sheet, column mapping, mode, row

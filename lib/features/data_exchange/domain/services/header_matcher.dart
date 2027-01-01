@@ -5,7 +5,7 @@ import 'package:inventrix/features/data_exchange/domain/entities/import_models.d
 abstract final class HeaderMatcher {
   /// Lower-case letters and digits only: `Product Name` == `product_name`.
   static String normalize(String header) =>
-      header.toLowerCase().replaceAll(RegExp('[^a-z0-9]'), '');
+      header.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
 
   /// The automatic mapping: each recognised header feeds one field (the
   /// first matching column wins; a column is used once).

@@ -127,11 +127,11 @@ final class CreditEnforcer {
       throw FailureException(_exceeded(check, limit));
     }
     if (!request.isValid) {
-      const message =
+      final message =
           'Give a reason of ${CreditOverrideRequest.minReasonLength}-'
           '${CreditOverrideRequest.maxReasonLength} characters to go over '
           'the credit limit.';
-      throw const FailureException(
+      throw FailureException(
         ValidationFailure(message, fieldErrors: {'reason': message}),
       );
     }
