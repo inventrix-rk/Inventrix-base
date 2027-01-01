@@ -393,7 +393,7 @@ jobs:
         shell: pwsh
         run: |
           $source = (Resolve-Path "build/windows/x64/runner/Release").Path
-          $script = (Resolve-Path "installer/Inventrix.iss").Path
+          $script = (Resolve-Path "installer/inventrix-base-windows-script.iss").Path
 
           New-Item -ItemType Directory -Force dist | Out-Null
 
