@@ -173,80 +173,63 @@ jobs:
   # --------------------------------------------------
   # WINDOWS RELEASE
   # --------------------------------------------------
+
   build-windows:
-    name: Build, Sign and Package Windows Release
+    name: Build Windows Release
     runs-on: windows-latest
     needs: build-release
-    timeout-minutes: 50
+    timeout-minutes: 40
 
     steps:
-      - name: Check out code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Flutter 3.50.1
+      - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.1'
           channel: stable
           cache: true
 
-      - name: Read version from tag
+      - name: Get application version
         id: version
         shell: pwsh
         run: |
-          $tag = "${{ github.ref_name }}"
-          $version = $tag -replace '^v', ''
-          $numericVersion = $version.Split('-')[0]
+          $version = $env:GITHUB_REF_NAME -replace '^v', ''
 
-          "name=$version" >> $env:GITHUB_OUTPUT
-          "numeric=$numericVersion" >> $env:GITHUB_OUTPUT
-          "tag=$tag" >> $env:GITHUB_OUTPUT
+          if ([string]::IsNullOrWhiteSpace($version)) {
+            throw "Unable to determine application version."
+          }
+
+          "VERSION=$version" >> $env:GITHUB_ENV
+          Write-Host "Building Inventrix version $version"
 
       - name: Enable Windows desktop
         run: flutter config --enable-windows-desktop
 
-      - name: Verify Windows ATL
-        shell: pwsh
-        run: |
-          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-          $vsPath = & $vswhere -latest -products '*' -property installationPath
-
-          if (!$vsPath) {
-            throw "Visual Studio installation not found."
-          }
-
-          $atl = Get-ChildItem "$vsPath\VC\Tools\MSVC" `
-            -Filter atlstr.h -Recurse -ErrorAction SilentlyContinue |
-            Select-Object -First 1
-
-          if (!$atl) {
-            throw "ATL header atlstr.h is missing. Install C++ ATL for v143."
-          }
-
-          Write-Host "ATL found: $($atl.FullName)"
-
-      - name: Get dependencies
+      - name: Install Flutter dependencies
         run: flutter pub get
 
-      - name: Build Windows Release
+      - name: Build Windows application
         shell: pwsh
+        env:
+          INVENTRIX_PUBLIC_KEYS: ${{ vars.INVENTRIX_PUBLIC_KEYS }}
         run: |
-          flutter build windows --release `
+          flutter build windows `
+            --release `
             --no-pub `
-            --dart-define=INVENTRIX_PUBLIC_KEYS="${{ vars.INVENTRIX_PUBLIC_KEYS }}" `
-            --build-name="${{ steps.version.outputs.numeric }}" `
-            --dart-define=INVENTRIX_VERSION="${{ steps.version.outputs.name }}" `
-            --dart-define=INVENTRIX_BUILD="${{ github.run_number }}" `
-            --dart-define=INVENTRIX_CHANNEL="${{ contains(github.ref_name, '-') && 'beta' || 'stable' }}" `
-            --build-number="${{ github.run_number }}"
+            --dart-define=INVENTRIX_PUBLIC_KEYS=$env:INVENTRIX_PUBLIC_KEYS `
+            --dart-define=APP_VERSION=$env:VERSION
 
           if ($LASTEXITCODE -ne 0) {
             throw "Flutter Windows build failed."
           }
 
-      # ----------------------------------------------
-      # IMPORT SELF-SIGNED CERTIFICATE
-      # ----------------------------------------------
+          $exe = "build\windows\x64\runner\Release\inventrix.exe"
+
+          if (!(Test-Path $exe)) {
+            throw "Inventrix executable was not generated."
+          }
 
       - name: Import Windows signing certificate
         shell: pwsh
@@ -256,34 +239,19 @@ jobs:
         run: |
           $ErrorActionPreference = "Stop"
 
-          Write-Host "Checking signing secrets..."
-
-          if ([string]::IsNullOrWhiteSpace($env:PFX_BASE64)) {
-            throw "PFX Base64 secret is missing."
+          if (!$env:PFX_BASE64 -or !$env:PFX_PASSWORD) {
+            throw "Windows signing secrets are missing."
           }
-
-          if ([string]::IsNullOrWhiteSpace($env:PFX_PASSWORD)) {
-            throw "PFX password secret is missing."
-          }
-
-          Write-Host "Decoding PFX..."
 
           $pfxPath = Join-Path $env:RUNNER_TEMP "inventrix-signing.pfx"
-          $cerPath = Join-Path $env:RUNNER_TEMP "inventrix-signing.cer"
 
           $bytes = [Convert]::FromBase64String($env:PFX_BASE64)
-
-          if ($bytes.Length -eq 0) {
-            throw "Decoded PFX file is empty."
-          }
-
           [IO.File]::WriteAllBytes($pfxPath, $bytes)
-
-          Write-Host "PFX size: $($bytes.Length) bytes"
-          Write-Host "Importing certificate..."
 
           $password = ConvertTo-SecureString `
             $env:PFX_PASSWORD -AsPlainText -Force
+
+          Write-Host "Importing signing certificate..."
 
           $cert = Import-PfxCertificate `
             -FilePath $pfxPath `
@@ -293,77 +261,45 @@ jobs:
             -ErrorAction Stop
 
           if (!$cert -or !$cert.HasPrivateKey) {
-            throw "Certificate import failed or private key is missing."
+            throw "Certificate import failed."
           }
 
-          Write-Host "Certificate imported."
+          $thumbprint = $cert.Thumbprint
+
+          "CERT_THUMBPRINT=$thumbprint" >> $env:GITHUB_ENV
+
+          Write-Host "Certificate imported successfully."
           Write-Host "Subject: $($cert.Subject)"
-          Write-Host "Thumbprint: $($cert.Thumbprint)"
-
-          "CERT_THUMBPRINT=$($cert.Thumbprint)" |
-            Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-
-          Write-Host "Exporting public certificate..."
-
-          Export-Certificate `
-            -Cert $cert `
-            -FilePath $cerPath `
-            -Force | Out-Null
-
-          Write-Host "Adding public certificate to temporary runner trust store..."
-
-          Write-Host "Adding certificate to Windows Root store using certutil..."
-  
-          certutil.exe -user -addstore -f Root "$cerPath"
-          
-          if ($LASTEXITCODE -ne 0) {
-            throw "Failed to add certificate to the Root store. Exit code: $LASTEXITCODE"
-          }
-          
-          Write-Host "Certificate added to Root store successfully."
-
-          Write-Host "Certificate setup completed."
+          Write-Host "Thumbprint: $thumbprint"
 
           Remove-Item $pfxPath -Force
-          Remove-Item $cerPath -Force
 
-      # ----------------------------------------------
-      # SIGN APPLICATION
-      # ----------------------------------------------
-
-      - name: Locate SignTool
-        id: signtool
+      - name: Find SignTool
         shell: pwsh
         run: |
           $sdkPath = "${env:ProgramFiles(x86)}\Windows Kits\10\bin"
 
-          $tool = Get-ChildItem $sdkPath `
-            -Filter signtool.exe -Recurse |
-            Where-Object {
-              $_.FullName -match '\\x64\\signtool.exe$'
-            } |
+          $signTool = Get-ChildItem $sdkPath `
+            -Filter signtool.exe `
+            -Recurse |
+            Where-Object { $_.FullName -match '\\x64\\signtool.exe$' } |
             Sort-Object FullName -Descending |
             Select-Object -First 1
 
-          if (!$tool) {
-            throw "Windows SDK SignTool was not found."
+          if (!$signTool) {
+            throw "Windows SDK SignTool not found."
           }
 
-          "path=$($tool.FullName)" >> $env:GITHUB_OUTPUT
+          "SIGNTOOL_PATH=$($signTool.FullName)" >> $env:GITHUB_ENV
 
-      - name: Sign Inventrix application
+          Write-Host "SignTool: $($signTool.FullName)"
+
+      - name: Sign Windows executable
         shell: pwsh
-        env:
-          SIGNTOOL: ${{ steps.signtool.outputs.path }}
         run: |
-          $source = "build/windows/x64/runner/Release"
-          $exe = Join-Path $source "inventrix.exe"
+          $exe = "build\windows\x64\runner\Release\inventrix.exe"
 
-          if (!(Test-Path $exe)) {
-            throw "Inventrix executable not found."
-          }
-
-          & $env:SIGNTOOL sign `
+          & $env:SIGNTOOL_PATH sign `
             /sha1 $env:CERT_THUMBPRINT `
             /s My `
             /fd SHA256 `
@@ -372,92 +308,100 @@ jobs:
             $exe
 
           if ($LASTEXITCODE -ne 0) {
-            throw "Application signing failed."
+            throw "Executable signing failed."
           }
 
-          & $env:SIGNTOOL verify /pa /v $exe
+          Write-Host "Executable signed successfully."
 
-          if ($LASTEXITCODE -ne 0) {
-            throw "Application signature verification failed."
-          }
-
-      # ----------------------------------------------
-      # PACKAGE PORTABLE ZIP
-      # ----------------------------------------------
-
-      - name: Package Windows ZIP
+      - name: Verify executable signature
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force dist | Out-Null
+          $exe = "build\windows\x64\runner\Release\inventrix.exe"
 
-          $source = "build/windows/x64/runner/Release"
-          $zip = "dist/Inventrix-${{ steps.version.outputs.tag }}-Windows.zip"
+          $signature = Get-AuthenticodeSignature $exe
+
+          if (!$signature.SignerCertificate) {
+            throw "Executable has no signing certificate."
+          }
+
+          if ($signature.SignerCertificate.Thumbprint -ne $env:CERT_THUMBPRINT) {
+            throw "Unexpected executable signer."
+          }
+
+          if ($signature.Status -notin @("Valid", "NotTrusted")) {
+            throw "Executable signature verification failed: $($signature.Status)"
+          }
+
+          Write-Host "Executable signature checked."
+          Write-Host "Status: $($signature.Status)"
+          Write-Host "Signer: $($signature.SignerCertificate.Subject)"
+
+      - name: Create Windows ZIP
+        shell: pwsh
+        run: |
+          $releaseDir = "build\windows\x64\runner\Release"
+          $outputDir = "dist"
+
+          New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
+
+          $zipPath = "$outputDir\Inventrix-v$env:VERSION-Windows.zip"
 
           Compress-Archive `
-            -Path "$source/*" `
-            -DestinationPath $zip `
+            -Path "$releaseDir\*" `
+            -DestinationPath $zipPath `
+            -CompressionLevel Optimal `
             -Force
 
-          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-
-          "$hash  $(Split-Path $zip -Leaf)" |
-            Out-File "$zip.sha256" -Encoding ascii
-
-      # ----------------------------------------------
-      # INSTALL INNO SETUP
-      # ----------------------------------------------
+          Write-Host "Windows ZIP created: $zipPath"
 
       - name: Install Inno Setup
         shell: pwsh
         run: |
           choco install innosetup --yes --no-progress
 
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup installation failed."
+          }
+
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $issPath = "installer\Inventrix.iss"
+          $sourceDir = (Resolve-Path "build\windows\x64\runner\Release").Path
+          $outputDir = (Resolve-Path "dist").Path
+
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
 
           if (!(Test-Path $iscc)) {
-            throw "Inno Setup compiler was not found."
+            throw "Inno Setup compiler not found."
           }
 
-          "ISCC_PATH=$iscc" >> $env:GITHUB_ENV
+          if (!(Test-Path $issPath)) {
+            throw "Inventrix.iss not found."
+          }
 
-      # ----------------------------------------------
-      # BUILD WINDOWS INSTALLER
-      # ----------------------------------------------
-
-      - name: Build Inventrix installer
-        shell: pwsh
-        run: |
-          $source = (Resolve-Path "build/windows/x64/runner/Release").Path
-          $script = (Resolve-Path "installer/inventrix-base-windows-script.iss").Path
-
-          New-Item -ItemType Directory -Force dist | Out-Null
-
-          & $env:ISCC_PATH `
-            "/DMyAppVersion=${{ steps.version.outputs.name }}" `
-            "/DSourceDir=$source" `
-            "/O$((Resolve-Path dist).Path)" `
-            $script
+          & $iscc `
+            "/DMyAppVersion=$env:VERSION" `
+            "/DSourceDir=$sourceDir" `
+            "/O$outputDir" `
+            $issPath
 
           if ($LASTEXITCODE -ne 0) {
-            throw "Inno Setup compilation failed."
+            throw "Windows installer compilation failed."
           }
 
-      # ----------------------------------------------
-      # SIGN WINDOWS INSTALLER
-      # ----------------------------------------------
+          Write-Host "Installer created."
 
       - name: Sign Windows installer
         shell: pwsh
-        env:
-          SIGNTOOL: ${{ steps.signtool.outputs.path }}
         run: |
-          $installer = "dist/Inventrix-Setup-v${{ steps.version.outputs.name }}.exe"
+          $installer = "dist\Inventrix-Setup-v$env:VERSION.exe"
 
           if (!(Test-Path $installer)) {
-            throw "Installer was not generated: $installer"
+            throw "Installer was not generated."
           }
 
-          & $env:SIGNTOOL sign `
+          & $env:SIGNTOOL_PATH sign `
             /sha1 $env:CERT_THUMBPRINT `
             /s My `
             /fd SHA256 `
@@ -469,30 +413,68 @@ jobs:
             throw "Installer signing failed."
           }
 
-          & $env:SIGNTOOL verify /pa /v $installer
+          Write-Host "Installer signed successfully."
 
-          if ($LASTEXITCODE -ne 0) {
-            throw "Installer signature verification failed."
+      - name: Verify installer signature
+        shell: pwsh
+        run: |
+          $installer = "dist\Inventrix-Setup-v$env:VERSION.exe"
+
+          $signature = Get-AuthenticodeSignature $installer
+
+          if (!$signature.SignerCertificate) {
+            throw "Installer has no signing certificate."
           }
 
-          $hash = (Get-FileHash $installer -Algorithm SHA256).Hash.ToLower()
+          if ($signature.SignerCertificate.Thumbprint -ne $env:CERT_THUMBPRINT) {
+            throw "Unexpected installer signer."
+          }
 
-          "$hash  $(Split-Path $installer -Leaf)" |
-            Out-File "$installer.sha256" -Encoding ascii
+          if ($signature.Status -notin @("Valid", "NotTrusted")) {
+            throw "Installer signature verification failed: $($signature.Status)"
+          }
 
-      # ----------------------------------------------
-      # PUBLISH WINDOWS RELEASE
-      # ----------------------------------------------
+          Write-Host "Installer signature checked."
+          Write-Host "Status: $($signature.Status)"
 
-      - name: Upload Windows release to GitHub
+      - name: Generate SHA256 checksums
+        shell: pwsh
+        run: |
+          $files = @(
+            "dist\Inventrix-v$env:VERSION-Windows.zip",
+            "dist\Inventrix-Setup-v$env:VERSION.exe"
+          )
+
+          foreach ($file in $files) {
+            $hash = Get-FileHash $file -Algorithm SHA256
+
+            "$($hash.Hash)  $(Split-Path $file -Leaf)" |
+              Set-Content "$file.sha256"
+
+            Write-Host "$($hash.Hash)  $file"
+          }
+
+      - name: Publish Windows release files
         uses: softprops/action-gh-release@v2
         with:
-          repository: ${{ vars.RELEASES_REPO || github.repository }}
-          token: ${{ secrets.RELEASES_TOKEN || github.token }}
-          tag_name: ${{ steps.version.outputs.tag }}
+          tag_name: ${{ github.ref_name }}
           files: |
-            dist/Inventrix-${{ steps.version.outputs.tag }}-Windows.zip
-            dist/Inventrix-${{ steps.version.outputs.tag }}-Windows.zip.sha256
-            dist/Inventrix-Setup-v${{ steps.version.outputs.name }}.exe
-            dist/Inventrix-Setup-v${{ steps.version.outputs.name }}.exe.sha256
-          fail_on_unmatched_files: true
+            dist/Inventrix-v${{ env.VERSION }}-Windows.zip
+            dist/Inventrix-v${{ env.VERSION }}-Windows.zip.sha256
+            dist/Inventrix-Setup-v${{ env.VERSION }}.exe
+            dist/Inventrix-Setup-v${{ env.VERSION }}.exe.sha256
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Remove signing certificate
+        if: always()
+        shell: pwsh
+        run: |
+          if ($env:CERT_THUMBPRINT) {
+            Get-ChildItem Cert:\CurrentUser\My |
+              Where-Object { $_.Thumbprint -eq $env:CERT_THUMBPRINT } |
+              Remove-Item -Force
+          }
+
+          Remove-Item "$env:RUNNER_TEMP\inventrix-signing.pfx" `
+            -Force -ErrorAction SilentlyContinue
