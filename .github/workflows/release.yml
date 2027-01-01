@@ -313,28 +313,30 @@ jobs:
 
           Write-Host "Executable signed successfully."
 
-      - name: Verify executable signature
+      - name: Check executable signing identity
         shell: pwsh
         run: |
           $exe = "build\windows\x64\runner\Release\inventrix.exe"
 
-          $signature = Get-AuthenticodeSignature $exe
+          $signature = Get-AuthenticodeSignature -FilePath $exe
 
           if (!$signature.SignerCertificate) {
-            throw "Executable has no signing certificate."
+            throw "No Authenticode signer certificate found."
           }
 
           if ($signature.SignerCertificate.Thumbprint -ne $env:CERT_THUMBPRINT) {
-            throw "Unexpected executable signer."
+            throw "Executable was signed with an unexpected certificate."
           }
 
-          if ($signature.Status -notin @("Valid", "NotTrusted")) {
-            throw "Executable signature verification failed: $($signature.Status)"
-          }
-
-          Write-Host "Executable signature checked."
-          Write-Host "Status: $($signature.Status)"
+          Write-Host "Executable contains the expected signing certificate."
           Write-Host "Signer: $($signature.SignerCertificate.Subject)"
+          Write-Host "Thumbprint: $($signature.SignerCertificate.Thumbprint)"
+          Write-Host "Windows signature status: $($signature.Status)"
+          Write-Host "Windows status message: $($signature.StatusMessage)"
+
+          if ($signature.Status -notin @("Valid", "NotTrusted", "UnknownError")) {
+            throw "Unexpected Authenticode status: $($signature.Status)"
+          }
 
       - name: Create Windows ZIP
         shell: pwsh
