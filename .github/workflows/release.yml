@@ -312,10 +312,15 @@ jobs:
 
           Write-Host "Adding public certificate to temporary runner trust store..."
 
-          Import-Certificate `
-            -FilePath $cerPath `
-            -CertStoreLocation "Cert:\CurrentUser\Root" `
-            -ErrorAction Stop | Out-Null
+          Write-Host "Adding certificate to Windows Root store using certutil..."
+  
+          certutil.exe -user -addstore -f Root "$cerPath"
+          
+          if ($LASTEXITCODE -ne 0) {
+            throw "Failed to add certificate to the Root store. Exit code: $LASTEXITCODE"
+          }
+          
+          Write-Host "Certificate added to Root store successfully."
 
           Write-Host "Certificate setup completed."
 
