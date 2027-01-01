@@ -254,14 +254,33 @@ jobs:
           PFX_BASE64: ${{ secrets.WINDOWS_SIGNING_PFX_BASE64 }}
           PFX_PASSWORD: ${{ secrets.WINDOWS_SIGNING_PASSWORD }}
         run: |
-          if (!$env:PFX_BASE64 -or !$env:PFX_PASSWORD) {
-            throw "Windows signing secrets are missing."
+          $ErrorActionPreference = "Stop"
+
+          Write-Host "Checking signing secrets..."
+
+          if ([string]::IsNullOrWhiteSpace($env:PFX_BASE64)) {
+            throw "PFX Base64 secret is missing."
           }
 
+          if ([string]::IsNullOrWhiteSpace($env:PFX_PASSWORD)) {
+            throw "PFX password secret is missing."
+          }
+
+          Write-Host "Decoding PFX..."
+
           $pfxPath = Join-Path $env:RUNNER_TEMP "inventrix-signing.pfx"
+          $cerPath = Join-Path $env:RUNNER_TEMP "inventrix-signing.cer"
+
           $bytes = [Convert]::FromBase64String($env:PFX_BASE64)
 
+          if ($bytes.Length -eq 0) {
+            throw "Decoded PFX file is empty."
+          }
+
           [IO.File]::WriteAllBytes($pfxPath, $bytes)
+
+          Write-Host "PFX size: $($bytes.Length) bytes"
+          Write-Host "Importing certificate..."
 
           $password = ConvertTo-SecureString `
             $env:PFX_PASSWORD -AsPlainText -Force
@@ -269,28 +288,39 @@ jobs:
           $cert = Import-PfxCertificate `
             -FilePath $pfxPath `
             -CertStoreLocation "Cert:\CurrentUser\My" `
-            -Password $password
+            -Password $password `
+            -Exportable `
+            -ErrorAction Stop
 
           if (!$cert -or !$cert.HasPrivateKey) {
             throw "Certificate import failed or private key is missing."
           }
 
+          Write-Host "Certificate imported."
+          Write-Host "Subject: $($cert.Subject)"
+          Write-Host "Thumbprint: $($cert.Thumbprint)"
+
           "CERT_THUMBPRINT=$($cert.Thumbprint)" |
-            Out-File -FilePath $env:GITHUB_ENV -Append
+            Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-          # Trust this certificate temporarily on the build runner
-          # so SignTool can verify its own self-signed signatures.
-          $cerPath = Join-Path $env:RUNNER_TEMP "inventrix-signing.cer"
+          Write-Host "Exporting public certificate..."
 
-          Export-Certificate -Cert $cert -FilePath $cerPath | Out-Null
+          Export-Certificate `
+            -Cert $cert `
+            -FilePath $cerPath `
+            -Force | Out-Null
+
+          Write-Host "Adding public certificate to temporary runner trust store..."
 
           Import-Certificate `
             -FilePath $cerPath `
-            -CertStoreLocation "Cert:\CurrentUser\Root" | Out-Null
+            -CertStoreLocation "Cert:\CurrentUser\Root" `
+            -ErrorAction Stop | Out-Null
+
+          Write-Host "Certificate setup completed."
 
           Remove-Item $pfxPath -Force
-
-          Write-Host "Signing certificate imported successfully."
+          Remove-Item $cerPath -Force
 
       # ----------------------------------------------
       # SIGN APPLICATION
