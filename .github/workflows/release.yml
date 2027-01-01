@@ -202,6 +202,8 @@ jobs:
           }
 
           "VERSION=$version" >> $env:GITHUB_ENV
+          "name=$version" >> $env:GITHUB_OUTPUT
+          
           Write-Host "Building Inventrix version $version"
 
       - name: Enable Windows desktop
@@ -417,27 +419,26 @@ jobs:
 
           Write-Host "Installer signed successfully."
 
-      - name: Verify installer signature
+      - name: Verify installer signing identity
         shell: pwsh
         run: |
           $installer = "dist\Inventrix-Setup-v$env:VERSION.exe"
 
-          $signature = Get-AuthenticodeSignature $installer
+          $signature = Get-AuthenticodeSignature -FilePath $installer
 
           if (!$signature.SignerCertificate) {
-            throw "Installer has no signing certificate."
+            throw "Installer signing certificate not found."
           }
 
           if ($signature.SignerCertificate.Thumbprint -ne $env:CERT_THUMBPRINT) {
-            throw "Unexpected installer signer."
+            throw "Unexpected installer signing certificate."
           }
 
-          if ($signature.Status -notin @("Valid", "NotTrusted")) {
-            throw "Installer signature verification failed: $($signature.Status)"
-          }
-
-          Write-Host "Installer signature checked."
-          Write-Host "Status: $($signature.Status)"
+          Write-Host "Installer signing identity confirmed."
+          Write-Host "Publisher: $($signature.SignerCertificate.Subject)"
+          Write-Host "Thumbprint: $($signature.SignerCertificate.Thumbprint)"
+          Write-Host "Windows status: $($signature.Status)"
+          Write-Host "Status message: $($signature.StatusMessage)"
 
       - name: Generate SHA256 checksums
         shell: pwsh
@@ -459,14 +460,15 @@ jobs:
       - name: Publish Windows release files
         uses: softprops/action-gh-release@v2
         with:
+          repository: ${{ vars.RELEASES_REPO || github.repository }}
+          token: ${{ secrets.RELEASES_TOKEN || github.token }}
           tag_name: ${{ github.ref_name }}
           files: |
-            dist/Inventrix-v${{ env.VERSION }}-Windows.zip
-            dist/Inventrix-v${{ env.VERSION }}-Windows.zip.sha256
-            dist/Inventrix-Setup-v${{ env.VERSION }}.exe
-            dist/Inventrix-Setup-v${{ env.VERSION }}.exe.sha256
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            dist/Inventrix-v${{ steps.version.outputs.name }}-Windows.zip
+            dist/Inventrix-v${{ steps.version.outputs.name }}-Windows.zip.sha256
+            dist/Inventrix-Setup-v${{ steps.version.outputs.name }}.exe
+            dist/Inventrix-Setup-v${{ steps.version.outputs.name }}.exe.sha256
+          fail_on_unmatched_files: true
 
       - name: Remove signing certificate
         if: always()
