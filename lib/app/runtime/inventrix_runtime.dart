@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
@@ -20,6 +22,8 @@ import 'package:inventrix/features/customers/domain/usecases/ensure_walk_in_cust
 import 'package:inventrix/features/licensing/domain/services/license_service.dart';
 import 'package:inventrix/features/notifications/domain/notification_center.dart';
 import 'package:inventrix/features/notifications/domain/notification_ports.dart';
+import 'package:inventrix/features/settings/data/services/file_data_wiper.dart';
+import 'package:inventrix/features/settings/domain/services/data_eraser.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:inventrix/features/updates/domain/update_service.dart';
 import 'package:inventrix/features/updates/presentation/bloc/update_cubit.dart';
@@ -47,17 +51,27 @@ enum RuntimePhase {
 ///
 /// It lives **outside** the service locator (the locator is reset while it
 /// runs). `InventrixHost` rebuilds the UI whenever it changes.
-final class InventrixRuntime extends ChangeNotifier implements AppRuntime {
+final class InventrixRuntime extends ChangeNotifier
+    implements AppRuntime, DataEraser {
   /// Creates the runtime on [locator] (default: the global one).
   InventrixRuntime({
     GetIt? locator,
     Future<DatabaseOpening> Function()? openDatabase,
+    Future<Directory> Function()? documents,
     this.license,
     this.updates,
     this.updateScreen,
     this.notifier,
   }) : _locator = locator ?? getIt,
-       _openDatabase = openDatabase ?? _openSecureDatabase;
+       _openDatabase = openDatabase ?? _openSecureDatabase,
+       _documents = documents ?? getApplicationDocumentsDirectory;
+
+  final Future<Directory> Function() _documents;
+
+  bool _erasing = false;
+
+  /// Whether the app is restarting because its data is being deleted.
+  bool get erasing => _erasing;
 
   /// Licence of this installation; outlives restores. `null` disables
   /// licensing (tests and platforms that are not sold).
@@ -136,6 +150,11 @@ final class InventrixRuntime extends ChangeNotifier implements AppRuntime {
     final restartInProcess = _phase == RuntimePhase.restarting;
     try {
       if (!restartInProcess) {
+        // Finish a "delete all data" that was cut off.
+        final wiper = await _wiper();
+        if (await wiper.pending) {
+          await wiper.wipe();
+        }
         // Before the database is opened: undo a restore that was
         // interrupted by a crash or a killed app.
         await RecoverInterruptedRestore(
@@ -194,7 +213,8 @@ final class InventrixRuntime extends ChangeNotifier implements AppRuntime {
         _locator<LicenseWriteGuard>().arm();
       }
       try {
-        _notice = await _locator<ReconcileRestoreJournal>()();
+        // Keeps a message already waiting, such as a failed deletion.
+        _notice = await _locator<ReconcileRestoreJournal>()() ?? _notice;
       } on Object catch (error, stackTrace) {
         // The history is informative; never block start-up on it.
         _log.warning('Could not reconcile restore journal', error, stackTrace);
@@ -223,6 +243,42 @@ final class InventrixRuntime extends ChangeNotifier implements AppRuntime {
       _phase = RuntimePhase.failed;
       notifyListeners();
       rethrow;
+    }
+  }
+
+  Future<FileDataWiper> _wiper() async => FileDataWiper(
+    documents: await _documents(),
+    databaseFileName: '${AppConstants.databaseName}.sqlite',
+  );
+
+  @override
+  Future<void> deleteAllData() async {
+    if (_phase != RuntimePhase.running) {
+      return;
+    }
+    _erasing = true;
+    try {
+      await shutDown();
+      try {
+        // Reminders about the old data must not appear later.
+        await notifier?.cancelAll();
+      } on Object catch (error, stackTrace) {
+        _log.warning('Could not cancel notifications', error, stackTrace);
+      }
+      try {
+        await (await _wiper()).wipe();
+      } on Object catch (error, stackTrace) {
+        _log.severe('Could not delete the data', error, stackTrace);
+        _notice = const RestoreNotice(
+          succeeded: false,
+          message:
+              'Your data could not be deleted and was left as it was. '
+              'Restart the app and try again.',
+        );
+      }
+      await start();
+    } finally {
+      _erasing = false;
     }
   }
 

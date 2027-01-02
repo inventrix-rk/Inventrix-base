@@ -47,6 +47,9 @@ abstract interface class LocalNotifier {
 
   /// Removes a scheduled or shown notification.
   Future<void> cancel(int id);
+
+  /// Removes every notification of the app.
+  Future<void> cancelAll();
 }
 
 /// Groups of device notifications (Android channels).

@@ -146,6 +146,7 @@ import 'package:inventrix/features/updates/domain/update_service.dart';
 import 'package:inventrix/features/updates/presentation/bloc/update_cubit.dart';
 import 'package:inventrix/features/updates/presentation/pages/update_page.dart';
 import 'package:license_core/license_core.dart';
+import 'package:inventrix/features/settings/domain/services/data_eraser.dart';
 import 'package:inventrix/features/settings/presentation/legal/legal_content.dart';
 import 'package:inventrix/features/settings/presentation/legal/legal_page.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dart';
@@ -630,7 +631,11 @@ abstract final class AppRouter {
                     GoRoute(
                       path: 'settings',
                       name: RouteNames.settings,
-                      builder: (context, state) => const SettingsPage(),
+                      builder: (context, state) => SettingsPage(
+                        eraser: di.isRegistered<DataEraser>()
+                            ? di<DataEraser>()
+                            : null,
+                      ),
                       routes: [
                         GoRoute(
                           path: 'business',

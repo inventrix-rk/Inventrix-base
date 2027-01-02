@@ -16,6 +16,7 @@ import 'package:inventrix/core/database/database_session.dart';
 import 'package:inventrix/features/backup/domain/repositories/app_runtime.dart';
 import 'package:inventrix/features/licensing/domain/services/license_service.dart';
 import 'package:inventrix/features/notifications/domain/notification_ports.dart';
+import 'package:inventrix/features/settings/domain/services/data_eraser.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:inventrix/features/updates/domain/update_service.dart';
 import 'package:inventrix/features/updates/presentation/bloc/update_cubit.dart';
@@ -40,6 +41,9 @@ Future<void> configureDependencies({
 }) async {
   final target = locator ?? getIt;
   registerCore(target, database: database, session: session, license: license);
+  if (runtime is DataEraser) {
+    target.registerSingleton<DataEraser>(runtime! as DataEraser);
+  }
   if (updates != null) {
     target.registerSingleton<UpdateService>(updates);
   }

@@ -116,4 +116,10 @@ final class PluginLocalNotifier implements LocalNotifier {
     await initialize();
     await _plugin.cancel(id: id);
   }
+
+  @override
+  Future<void> cancelAll() async {
+    await initialize();
+    await _plugin.cancelAll();
+  }
 }

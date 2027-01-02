@@ -102,6 +102,9 @@ final class _Notifier implements LocalNotifier {
     cancelled.add(id);
     pending.remove(id);
   }
+
+  @override
+  Future<void> cancelAll() async => pending.clear();
 }
 
 License _license({

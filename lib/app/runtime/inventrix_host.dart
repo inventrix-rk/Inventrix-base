@@ -149,19 +149,22 @@ class _InventrixHostState extends State<InventrixHost> {
             return StartupFailureApp(message: runtime.failureMessage);
           case RuntimePhase.starting:
           case RuntimePhase.restarting:
+            final busy = runtime.erasing
+                ? 'Deleting your data… please wait.'
+                : 'Applying backup… please wait.';
             return MaterialApp(
               title: AppConstants.appName,
               debugShowCheckedModeBanner: false,
               theme: AppTheme.light(),
               darkTheme: AppTheme.dark(),
-              home: const Scaffold(
+              home: Scaffold(
                 body: Center(
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      CircularProgressIndicator(),
-                      SizedBox(height: 16),
-                      Text('Applying backup… please wait.'),
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 16),
+                      Text(busy),
                     ],
                   ),
                 ),

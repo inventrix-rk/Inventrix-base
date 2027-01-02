@@ -3,8 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:inventrix/app/router/route_names.dart';
 import 'package:inventrix/app/theme/app_spacing.dart';
 import 'package:inventrix/features/settings/domain/entities/app_preferences.dart';
+import 'package:inventrix/features/settings/domain/services/data_eraser.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_cubit.dart';
 import 'package:inventrix/features/settings/presentation/bloc/settings_state.dart';
+import 'package:inventrix/features/settings/presentation/widgets/delete_all_data_dialog.dart';
 import 'package:inventrix/features/settings/presentation/widgets/settings_tiles.dart';
 import 'package:inventrix/features/settings/presentation/widgets/theme_mode_selector.dart';
 import 'package:inventrix/shared/domain/services/document_kind.dart';
@@ -16,7 +18,10 @@ import 'package:material_ui/material_ui.dart';
 /// need no screen of their own.
 class SettingsPage extends StatefulWidget {
   /// Creates the page.
-  const SettingsPage({super.key});
+  const SettingsPage({this.eraser, super.key});
+
+  /// Offers "Delete all data"; `null` hides it.
+  final DataEraser? eraser;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -51,6 +56,17 @@ class _SettingsPageState extends State<SettingsPage> {
         );
       },
     );
+  }
+
+  Future<void> _deleteAll(BuildContext context) async {
+    final eraser = widget.eraser!;
+    final choice = await showDeleteAllDataDialog(context);
+    if (choice == DeleteAllChoice.delete) {
+      // Restarts the app: this screen is gone afterwards.
+      await eraser.deleteAllData();
+    } else if (choice == DeleteAllChoice.backUp && context.mounted) {
+      await context.pushNamed(RouteNames.backup);
+    }
   }
 
   Widget _content(
@@ -212,6 +228,14 @@ class _SettingsPageState extends State<SettingsPage> {
                 },
               ),
             ),
+            if (widget.eraser != null)
+              SettingsTile(
+                key: const Key('settings_delete_all'),
+                icon: Icons.delete_forever_outlined,
+                title: 'Delete all data',
+                subtitle: 'Start again with an empty app',
+                onTap: () => _deleteAll(context),
+              ),
           ],
         ),
       ],
